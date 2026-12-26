@@ -1,0 +1,148 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WITDA Central</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1119;--panel:#131b26;--line:#253140;--text:#edf3fa;--dim:#9aaabd;--accent:#5ae0c2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 'Segoe UI',Arial,sans-serif;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+aside#rail{position:fixed;inset:0 auto 0 0;width:212px;background:#101721;border-right:1px solid var(--line);padding:27px 16px;display:flex;flex-direction:column;z-index:5}
+#brand,.bar,.inline,#rail a,.action{display:flex;align-items:center;gap:10px}
+#brand{padding-left:10px;font-size:20px;letter-spacing:1.6px;font-weight:750}
+#brand small{display:block;font-size:10px;color:var(--dim);letter-spacing:2px}
+#rail nav{margin-top:42px}
+#rail a{color:#a9b9cb;font-weight:500;text-decoration:none;padding:11px 13px;border-radius:8px;margin:4px 0;gap:13px}
+#rail a:hover,.action:hover{background:#202d3a}
+#rail a.active{background:#173632;color:#70efd1}
+#rail footer{margin-top:auto;border-top:1px solid var(--line);padding:18px 10px 0;color:var(--dim);font-size:13px}
+svg{flex:none;vertical-align:middle}
+main#workspace{max-width:1500px;margin:0 auto;padding:34px 4vw 50px calc(212px + 4vw)}
+.bar{justify-content:space-between;flex-wrap:wrap}
+h1,h2,h3,p{margin:0}
+h1{font-size:30px;letter-spacing:-.9px;line-height:1.3;font-weight:650}
+h2{font-size:17px;font-weight:600;letter-spacing:-.25px}
+.dim,#workspace small{color:var(--dim);font-size:13px}
+.action,dialog button,button{cursor:pointer;border:1px solid #314052;border-radius:8px;padding:8px 14px;color:var(--text);background:#192431;font:inherit;font-weight:500}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dot{display:inline-block;border-radius:50%;background:currentColor;width:8px;height:8px;margin-right:8px}
+#rail footer b{display:block;color:#d1deec;font-weight:500;margin-bottom:5px}
+@media(max-width:930px){
+aside#rail{width:100%;position:static;padding:14px 4vw 6px;border:0;border-bottom:1px solid var(--line)}
+#brand{padding:0;font-size:17px}#brand small{display:inline;margin-left:8px}
+#rail nav{margin:10px 0 0;display:flex;overflow:auto;gap:4px}
+#rail a{padding:8px 10px;white-space:nowrap;font-size:13px;gap:7px}
+#rail footer{display:none}
+main#workspace{padding:22px 4vw}h1{font-size:25px}}
+
+.split{display:grid;grid-template-columns:1fr 1.1fr;gap:20px}
+section{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:15px;margin-top:23px;overflow:hidden}
+.pad{padding:22px 24px}.bar p{margin-top:6px}
+#health{display:flex;align-items:center;justify-content:space-evenly;gap:8%;margin:24px 0 4px}
+#ring{width:42%;max-width:164px;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:#263444;flex:none}
+#ring div{width:83%;height:83%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--panel);border-radius:50%}
+#total{font-size:clamp(26px,2.5vw,40px);line-height:1.2}
+#legend{flex:1}#legend div{display:flex;align-items:center;padding:9px 0;color:#c7d2df}#legend b{margin-left:auto;color:white}
+.link{color:var(--accent);text-decoration:none;font-size:13px;background:transparent;border:none;padding:4px 0}
+.link:hover{text-decoration:underline}
+.pc{display:flex;align-items:center;gap:14px;margin:24px 0 18px}
+.pc svg{width:24px;height:24px}.pc>i{color:#9ebeff;background:#223451;display:grid;place-items:center;border-radius:12px;width:48px;height:48px;flex:none}
+.pc b{display:block;font-size:16px;overflow-wrap:anywhere}.pc span{margin-left:auto}
+.fact{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.fact span{color:var(--dim)}.fact b{font-weight:500}
+.status{font-size:12px;display:inline-flex;align-items:center;font-weight:600;padding:4px 10px;border-radius:22px;background:#263344;color:#b7c6d9;text-transform:capitalize}
+.normal{color:#67e1be;background:#173631}.warning{color:#ffca70;background:#3c3020}.critical{color:#ff9399;background:#40242e}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:left}
+th,td{padding:15px 24px;border-top:1px solid var(--line)}th{font-size:12px;color:#afbdd0;font-weight:500;background:#17212e;padding-block:11px}
+td{font-size:13px;color:#b5c4d6}td:first-child{font-weight:600;color:#edf3fa;font-size:14px}
+tr:hover td{background:#192432}td:last-child{text-align:right}
+dialog{background:var(--panel);color:var(--text);border:1px solid #354356;width:min(650px,94vw);border-radius:16px;padding:24px;overflow-wrap:anywhere}dialog::backdrop{background:#030812bb}
+dialog h2{font-size:21px}dialog h3,details{margin-top:20px}dialog p{padding:10px 0}summary{color:var(--accent);cursor:pointer}pre{white-space:pre-wrap;font-size:13px;overflow:auto;max-height:45vh}input{color:white;background:var(--bg);border:1px solid var(--line);padding:11px;width:100%;margin:8px 0 14px;border-radius:8px;font:inherit}
+#notice:not(:empty){padding:12px 16px;background:#35291d;color:#ffd396;border-radius:8px;margin-top:16px}
+@media(max-width:1120px){.split{grid-template-columns:1fr 1fr;gap:12px}.pad{padding:18px}th,td{padding:12px 14px}}
+@media(max-width:740px){.split{display:block}.pad{padding:16px}.pc{flex-wrap:wrap}#workspace .bar{gap:8px}#reload{font-size:0;gap:0;padding:9px}#ring small{font-size:11px}}
+</style>
+<aside id="rail"><div id="brand"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path d="M2 8l10 25 8-17 8 17L38 8" stroke="#5ae0c2" stroke-width="6" fill="none" stroke-linejoin="round"/><path d="M16 5h8l-4 7z" fill="white"/></svg><div>WITDA<small>CENTRAL</small></div></div><nav><a href="#overview"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Overview</a><a href="#devices"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 4h18v13H3z M12 17v4 M7 21h10"/></svg>Devices</a><a href="#reports"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 2h10l4 4v16H5z M14 2v6h5 M9 12h6 M9 16h5"/></svg>Report history</a><a href="#system"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 2a10 10 0 1 0 .01 0 M12 11v6 M12 7v.1"/></svg>System info</a></nav><footer><b>WITDA Central</b>Local workspace</footer></aside>
+<main id="workspace"><div class="bar"><div><h1 id="heading">Overview</h1><p class="dim" id="stamp" role="status">Connecting to Central…</p></div><button class="action" id="reload" aria-label="Refresh" onclick="refresh()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M20 5v6h-6 M20 11a8 8 0 1 0-1 6"/></svg> Refresh</button></div>
+<div id="notice" role="alert"></div>
+<div id="summary" class="split">
+<section class="pad"><h2>Report status</h2><div id="health"><div id="ring"><div><b id="total">–</b><small>Reports</small></div></div><div id="legend"></div></div></section>
+<section class="pad"><div class="bar"><h2>This computer</h2><a class="link" href="#devices">Manage devices →</a></div><div id="local"></div></section></div>
+<section id="listing"><div class="bar pad"><h2 id="title">Latest reports</h2><a id="all" class="link" href="#reports">View history →</a></div><div class="scroll" id="rows"></div><div class="bar pad" id="paging"><button id="prev" onclick="page--;refresh()">Previous</button><small id="pages"></small><button id="next" onclick="page++;refresh()">Next</button></div></section>
+<section id="info" class="pad" hidden></section></main>
+<dialog id="modal"><div class="bar"><h2 id="mt"></h2><button onclick="get('modal').close()">Close</button></div><div id="body"></div></dialog>
+<script>
+const get=id=>document.getElementById(id),fmt=x=>x?new Date(x).toLocaleString(undefined,{month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
+const names={network:'Network',printer:'Printer',windows_storage:'Windows & storage',pc_health:'PC health'},titles={overview:'Overview',devices:'Devices',reports:'Report history',system:'System info'};
+let page=1,token=0,view='overview',data,last='';
+function put(parent,type,text='',cls=''){const node=document.createElement(type);node.textContent=text;node.className=cls;parent.append(node);return node}
+function fact(node,label,value){let line=put(node,'div','','fact');put(line,'span',label);put(line,'b',value)}
+function badge(node,value,cls=value){let tag=put(node,'span',value,'status '+cls);tag.prepend(put(tag,'i','','dot'))}
+function action(node,label,fn){let b=put(node,'button',label,'link');b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){alert(e.message)}finally{b.disabled=false}}}
+async function api(url,opts={}){const r=await fetch('/api/'+url,{cache:'no-store',signal:AbortSignal.timeout(9000),...opts});if(!r.ok)throw Error('Request failed (HTTP '+r.status+')');return r.json()}
+function modal(title){get('mt').textContent=title;const n=get('body');n.replaceChildren();get('modal').showModal();return n}
+
+function supportSummary(report){
+    const issues=Array.isArray(report.findings)?report.findings:[];
+    return [report.module+' | '+report.overall_status,report.timestamp,
+        'Report ID: '+report.report_id,issues.length+' findings',
+        ...issues.map(f=>typeof f==='string'?f:[f?.severity,f?.title||f?.name||f?.message||f?.description,f?.recommendation].filter(Boolean).join(' - '))
+    ].join('\n');
+}
+async function copySummary(report){
+    if(!report)return;
+    const text=supportSummary(report);
+    try{await navigator.clipboard.writeText(text);alert('Support summary copied. Check names and addresses before sharing.')}
+    catch{prompt('Copy the support summary',text)}
+}
+function reportUrl(report){return '/api/reports/'+encodeURIComponent(report.report_id)+'/pdf'}
+async function inspect(row){
+ const rep=await api('reports/'+row.report_id),n=modal(names[row.category]);
+ fact(n,'Device',row.hostname);fact(n,'Recorded',fmt(row.recorded));fact(n,'Status',row.severity);
+ const ops=put(n,'div','','bar');const link=put(ops,'a','Download PDF','link');link.href=reportUrl(rep);link.download='WITDA-'+rep.report_id+'.pdf';action(ops,'Copy support summary',()=>copySummary(rep));
+ put(n,'h3','Findings');const list=Array.isArray(rep.findings)?rep.findings:[];
+ if(!list.length)put(n,'p','No findings recorded.','dim');
+ for(const f of list)put(n,'p',typeof f==='string'?f:[f?.title||f?.name||f?.issue,f?.message||f?.description,f?.recommendation].filter(Boolean).join(' — ')||JSON.stringify(f));
+ const detail=put(n,'details');put(detail,'summary','Technical details');put(detail,'pre',JSON.stringify(rep,null,2))
+}
+function manage(d){
+ const n=modal(d.hostname);put(n,'p',d.os_name,'dim');put(n,'label','Display name').htmlFor='alias';const input=put(n,'input');input.id='alias';input.value=d.label;input.maxLength=100;
+ const patch=async values=>{await api('devices/'+d.device_id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(values)});get('modal').close();await refresh()};
+ const line=put(n,'div','','bar');action(line,'Save name',()=>patch({label:input.value}));action(line,d.enabled?'Disable device':'Enable device',()=>{if(!d.enabled||confirm('Pause registration and sync for this device?'))return patch({enabled:!d.enabled})})
+}
+function overview(){
+ const counts=data.counts,total=Object.values(counts).reduce((a,b)=>a+b,0);get('total').textContent=total;
+ let pos=0,colors=[];get('legend').replaceChildren();
+ for(const [key,color] of Object.entries({normal:'#54d6b2',warning:'#f7bc5b',critical:'#fc7987',unknown:'#8ba1b8'})){
+ const count=counts[key]||0;if(!count&&key==='unknown')continue;
+ const row=put(get('legend'),'div');put(row,'i','','dot').style.color=color;row.append(key[0].toUpperCase()+key.slice(1));put(row,'b',count);
+ if(count){let end=pos+count/total*360;colors.push(color+' '+pos+'deg '+end+'deg');pos=end}}
+ get('ring').style.background=total?'conic-gradient('+colors.join(',')+')':'#263444';
+ const d=data.devices.find(x=>x.device_id===data.current),box=get('local');box.replaceChildren();
+ if(!d){put(box,'p','Waiting for registration…','dim');return}
+ let pc=put(box,'div','','pc');put(pc,'i').innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 4h18v13H3z M12 17v4 M7 21h10"/></svg>';let name=put(pc,'div');put(name,'b',d.label||d.hostname);put(name,'small',d.os_name);badge(pc,d.enabled?'Enabled':'Disabled',d.enabled?'normal':'unknown');
+ fact(box,'Last check-in',fmt(d.last_seen));fact(box,'Registered devices',data.devices.length)
+}
+function draw(){
+ const home=view==='overview',dev=view==='devices',sys=view==='system',history=view==='reports';
+ get('summary').hidden=!home;get('listing').hidden=sys;get('info').hidden=!sys;get('all').hidden=!home;
+ get('notice').textContent=data.sync==='Sync active'?'':data.sync;
+ get('stamp').textContent=(data.sync==='Sync active'?'Sync active  ·  ':'')+'Last check '+fmt(data.checked);
+ if(home)overview();
+ if(sys){const n=get('info');n.replaceChildren();fact(n,'Report folder',data.folder);fact(n,'Sync',data.sync);fact(n,'Last check',fmt(data.checked));put(n,'p','Central checks every 10 seconds. Removing a source file leaves its saved copy in Central.','dim');return}
+ const total=Object.values(data.counts).reduce((a,b)=>a+b,0);
+ get('title').textContent=dev?'Registered devices':home?'Latest reports':'Saved reports';
+ get('paging').hidden=!history||total<=25;get('pages').textContent='Page '+page+' of '+Math.ceil(total/25);get('prev').disabled=page<=1;get('next').disabled=page*25>=total;
+ let rows=dev?data.devices:home?data.reports.slice(0,5):data.reports;
+ const sig=JSON.stringify([view,page,rows]);if(sig===last)return;last=sig;
+ let root=get('rows');root.replaceChildren();
+ if(!rows.length){put(root,'div',dev?'Waiting for device registration.':'Run a diagnostic in WITDA Local. Saved reports will appear here.','pad dim');return}
+ let table=put(root,'table'),header=table.insertRow();
+ for(const col of dev?['Device','System','Last check-in','Access','']:['Module','Device','Recorded','Status','Findings',''])put(header,'th',col);
+ for(const d of rows){
+ const r=table.insertRow(),cell=t=>put(r,'td',t);
+ if(dev){cell(d.label||d.hostname);cell(d.os_name);cell(fmt(d.last_seen));badge(cell(),d.enabled?'Enabled':'Disabled',d.enabled?'normal':'unknown');action(cell(),'Manage',()=>manage(d))}
+ else{cell(names[d.category]||d.category);cell(d.hostname);cell(fmt(d.recorded));badge(cell(),d.severity);cell(d.findings);action(cell(),'View →',()=>inspect(d))}
+ }}
+async function refresh(){const seq=++token;try{const out=await api('overview?page='+page);if(seq!==token)return;data=out;draw()}catch(e){if(seq===token){get('notice').textContent='Unable to refresh. Displayed data may be outdated.';get('stamp').textContent='Check the Central server.'}}}
+function navigate(){page=1;view=Object.hasOwn(titles,location.hash.slice(1))?location.hash.slice(1):'overview';get('heading').textContent=titles[view];document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+view));if(data)draw();refresh();window.scrollTo(0,0)}
+onhashchange=navigate;navigate();setInterval(refresh,5000)
+</script></html>

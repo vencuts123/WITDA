@@ -1,0 +1,6 @@
+fastapi==0.141.1
+uvicorn==0.52.1
+reportlab==4.4.10
+pywebview>=6.2,<7
+psutil>=7,<8
+pytest>=9,<10
