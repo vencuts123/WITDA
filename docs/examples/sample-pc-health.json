@@ -1,0 +1,47 @@
+{
+  "report_id": "00000000-0000-4000-8000-000000000001",
+  "module": "PC Health (DEMO - synthetic data)",
+  "category": "pc_health",
+  "device": {
+    "hostname": "DEMO-PC"
+  },
+  "timestamp": "2026-12-28T09:00:00+05:30",
+  "overall_status": "critical",
+  "findings_count": 1,
+  "findings": [
+    {
+      "severity": "high",
+      "title": "Critically low disk space",
+      "message": "Sample C: drive has 5.5% free space.",
+      "recommendation": "Review storage usage with approved IT procedures before removing data."
+    }
+  ],
+  "source_diagnostic_id": null,
+  "diagnostic_data": {
+    "performance": {
+      "cpu_usage_percent": 12,
+      "ram_usage_percent": 38
+    },
+    "uptime": {
+      "days": 3.2
+    },
+    "storage": [
+      {
+        "device": "C:\\",
+        "free_percent": 5.5
+      }
+    ],
+    "findings": [
+      {
+        "severity": "high",
+        "title": "Critically low disk space",
+        "message": "Sample C: drive has 5.5% free space.",
+        "recommendation": "Review storage usage with approved IT procedures before removing data."
+      }
+    ],
+    "overall_status": "critical"
+  },
+  "limitations": [
+    "Demonstration only. All measurements are fictional; this is not a real device report."
+  ]
+}
