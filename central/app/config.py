@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 
 NAME = "WITDA Central"
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 HOST = "127.0.0.1"
 ROOT = Path(__file__).resolve().parents[1]
 

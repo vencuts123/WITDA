@@ -1240,6 +1240,135 @@ main#workspace{padding:22px 4vw}h1{font-size:25px}}
 #workspace .witda-overview-panel{min-width:0}
 @media(max-width:1150px){#workspace .grid,#workspace .witda-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){#workspace .witda-overview-panels,#workspace .grid{grid-template-columns:1fr}}
+
+/* WITDA 1.0.1 compact layout */
+:root{--dim:#b4c4d6;--line:#2a3849;--surface:#192432}
+body{font:14px/1.45 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#workspace{overflow-wrap:anywhere}
+#rail a{font-size:14px;padding:9px 10px;gap:9px;margin:2px 0}
+#rail nav{margin-top:24px}
+#rail footer{padding-top:12px}
+#workspace button,dialog button{font:600 13px/1.4 "Segoe UI",system-ui,sans-serif;min-height:34px;padding:7px 12px;margin:0;border-radius:7px}
+#workspace button:disabled{opacity:.6}
+#workspace :focus-visible,#rail :focus-visible,dialog :focus-visible{outline:2px solid #70efd1;outline-offset:2px}
+#workspace summary{cursor:pointer;color:#87e6d3;padding:7px 0}
+@media(min-width:931px){
+ aside#rail{padding:20px 12px 14px;overflow-y:auto;width:206px}
+ main#workspace{width:100%;max-width:1510px;padding:22px clamp(20px,3vw,48px) 32px calc(206px + clamp(20px,3vw,48px))}
+}
+@media(max-width:930px){
+ aside#rail{padding:10px 14px 4px}
+ #rail nav{margin-top:6px}
+ #rail a{font-size:13px;padding:8px}
+ main#workspace{padding:14px;width:100%}
+}
+#workspace :is(.card,#printerDiagnosticsSection,.witda-overview-card,.witda-overview-panel){
+ padding:13px 16px;border-radius:10px;margin:0 0 10px;min-width:0;box-shadow:none}
+#workspace #witdaOverviewSection{padding:0}
+#workspace h2{font-size:23px;line-height:1.3;margin:0 0 6px;font-weight:650}
+#workspace h3{font-size:15px;font-weight:600;color:#eef5fd;margin:0 0 8px}
+#workspace h4{font-size:13px;margin:10px 0 5px;font-weight:600;color:#c5d6e8}
+#workspace :is(p,.muted,.sub,.printer-muted){margin:3px 0;color:var(--dim);font-size:14px;line-height:1.45}
+#workspace p:empty{display:none}
+#workspace .actions,#workspace .history-buttons{margin:9px 0;display:flex;gap:8px;flex-wrap:wrap}
+#workspace :is(.grid,.witda-overview-grid,.witda-overview-panels,.history-stats,.printer-summary-grid){gap:9px;margin:0 0 10px}
+#workspace :is(.grid,.witda-overview-grid,.witda-overview-panels)>*{margin:0;min-width:0}
+#workspace :is(.value,.witda-overview-card strong,.history-stat strong){font-size:21px;line-height:1.28;margin:2px 0}
+#workspace .grid h3{font-size:14px;margin:0 0 4px;color:#c4d2e2}
+#workspace .grid p{font-size:13px}
+#workspace :is(.finding,.printer-device-card,.printer-detail-card,.printer-summary-card,.storage-card,.history-stat,.witda-activity-item,.witda-attention-item){
+ min-width:0;padding:9px 12px;margin:6px 0;border-radius:7px;background:var(--surface);color:#eef4fc;overflow-wrap:anywhere}
+#workspace :is(.finding,.printer-device-card,.printer-detail-card) p{margin:2px 0 0}
+#workspace .finding strong{font-weight:600;color:#edf4fe}
+#workspace .finding{border-left-width:3px}
+#workspace .finding.neutral{border-color:#728aa4}
+#workspace :is(.printer-summary-card,.history-stat,.witda-activity-item,.witda-attention-item){margin:0}
+#workspace :is(.witda-activity-list,.witda-attention-list){gap:6px}
+#workspace .printer-section-heading{margin:14px 0 5px}
+#workspace .printer-device-card h4{margin:0 0 4px;color:#f0f6ff}
+#workspace :is(#printerDevices,#wsStorage,.printer-summary-grid){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:8px}
+#workspace .printer-summary-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+#workspace :is(#printerDevices,#wsStorage)>*{margin:0}
+#workspace .storage-meta{gap:5px 15px;flex-wrap:wrap}
+#workspace .status-bar{height:6px;margin:7px 0}
+#workspace :is(th,td){font-size:13px;padding:8px 10px;line-height:1.45}
+#workspace :is(.history-table-wrap,.printer-table-wrap){max-width:100%;overflow:auto}
+#workspace .drive-line{display:grid;align-items:center;grid-template-columns:50px 1.7fr 1fr 100px 80px;gap:12px;min-height:42px;padding:7px 10px;border-top:1px solid var(--line)}
+#workspace .drive-line span{color:#c1d0e1}
+#workspace .drive-line b{text-align:right;font-weight:600}
+#workspace .track{height:6px;background:#344255;border-radius:6px;overflow:hidden}
+#workspace .track i{display:block;height:100%;background:currentColor}
+#workspace .drive-line em,.level{font-size:13px;font-weight:600;font-style:normal;text-align:center;background:#ffffff08;padding:3px 6px;border-radius:5px}
+.good{color:#79e6c9}.caution{color:#ffca70}.danger{color:#ff989e}
+#workspace .adapter{padding:9px 12px;background:var(--surface);border-radius:7px;display:flex;align-items:baseline;gap:4px 20px;flex-wrap:wrap;margin:5px 0}
+#workspace .adapter span{color:#ccd9e8}
+#workspace .adapter details{flex-basis:100%;min-width:0}
+#workspace .adapter summary{padding:2px 0;font-size:13px}
+#workspace .level{margin-left:10px;display:inline-block}
+#workspace :is(#message,#networkMessage,#printerMessage,#windowsStorageMessage){margin:6px 0 10px}
+@media(max-width:760px){
+ #workspace .drive-line{grid-template-columns:42px 1fr auto;gap:4px 8px}
+ #workspace .track{grid-row:2;grid-column:2/4}
+ #workspace .drive-line em{grid-row:2;grid-column:1;padding:2px;font-size:12px}
+ #workspace .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:480px){
+ #workspace :is(.grid,.witda-overview-grid){grid-template-columns:1fr}
+ #workspace :is(.card,#printerDiagnosticsSection,.witda-overview-card,.witda-overview-panel){padding:11px}
+ #workspace .drive-line{font-size:13px;padding:7px 0}
+}
+#workspace :is(.printer-device-card,.printer-detail-card,.printer-summary-card){border-color:var(--line)}
+#workspace .printer-meta{margin-top:5px;gap:2px 12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr))}
+#workspace .printer-status{background:#173631;color:#79e6c9}
+#workspace .printer-status.warning{background:#3c3020;color:#ffca70}
+#workspace .printer-status.critical{background:#40242e;color:#ff989e}
+#workspace .printer-status.unknown{background:#273447;color:#d4e2f2}
+#workspace .printer-summary-card strong{font-size:17px;margin-top:3px}
+#workspace .history-detail-item{padding:9px 12px}
+#workspace .storage-card .status-label{margin-left:6px}
+#workspace .storage-card:has(.critical) .status-label{color:#ff989e}
+#workspace .storage-card:has(.warning) .status-label{color:#ffca70}
+#workspace .storage-card:has(.normal) .status-label{color:#79e6c9}
+
+#workspace [data-result-tone="normal"]{color:#79e6c9}
+#workspace [data-result-tone="warning"]{color:#ffca70}
+#workspace [data-result-tone="critical"]{color:#ff989e}
+#workspace [data-result-tone="unknown"]{color:#b4c4d6}
+#workspace .scan-active{border-left:3px solid var(--accent);padding-left:9px}
+#workspace [data-tab] .finding{margin:5px 0}
+#workspace [data-tab] .finding p{line-height:1.35}
+#workspace .finding.warning{border-color:#e8a33b}
+#workspace .finding.normal{border-color:#36b77a}
+#workspace .finding.neutral{border-color:#728aa4}
+#workspace .printer-summary-card strong{overflow-wrap:anywhere}
+#workspace .details-panel{margin:9px 0;border-top:1px solid var(--line);padding-top:5px}
+#workspace .details-panel>summary{font-weight:600}
+
+
+#workspace .device-summary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 16px}
+#workspace .device-summary h3{grid-column:1/-1}
+#workspace .device-summary #deviceName{grid-column:1/-1;margin-bottom:3px}
+#workspace .device-summary p{margin:0}
+#workspace :is(#findings,#networkFindings,#wsFindings,#printerFindings) :is(.finding,.printer-device-card){padding:8px 11px}
+#workspace :is(#findings,#networkFindings,#wsFindings) .finding>p{margin:1px 0}
+#workspace .printer-device-card .printer-status{margin-right:5px}
+@media(min-width:950px){
+ #workspace #findings .finding:has(>p:nth-of-type(3)){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1px 16px}
+ #workspace #findings .finding>strong{grid-column:1}
+ #workspace #findings .finding>p:nth-of-type(1){grid-column:2;grid-row:1;text-align:right}
+ #workspace #findings .finding>p:nth-of-type(2){grid-column:1}
+ #workspace #findings .finding>p:nth-of-type(3){grid-column:2}
+}
+@media(max-width:600px){#workspace .device-summary{grid-template-columns:1fr}}
+
+
+#exportNotice{position:fixed;right:20px;bottom:20px;z-index:3000;max-width:min(480px,calc(100vw - 40px));padding:11px 15px;background:#173631;border:1px solid #56bda7;color:#e8fcf7;border-radius:9px;box-shadow:0 8px 24px #0006;font:14px/1.4 "Segoe UI",system-ui,sans-serif;overflow-wrap:anywhere;animation:exportEnter .18s ease-out}
+#exportNotice[data-tone="warning"]{background:#382c1c;color:#ffe1a7;border-color:#d8a046}
+@keyframes exportEnter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+#workspace button,#rail a{transition:background-color 140ms ease,color 140ms ease,border-color 140ms ease,opacity 140ms ease}
+#workspace .status-fill,#workspace .witda-module-fill,#workspace .witda-health-segment{transition:width 200ms ease-out}
+@media(prefers-reduced-motion:reduce){#workspace *,#rail *,#exportNotice{animation:none!important;transition:none!important}}
+
 </style></head>
 
 <body>
@@ -1376,7 +1505,7 @@ main#workspace{padding:22px 4vw}h1{font-size:25px}}
 
     <p id="message">Ready to run diagnostics.</p>
 
-    <section class="card">
+    <section class="card device-summary">
         <h3>Device information</h3>
 
         <div id="deviceName" class="value">
@@ -1403,7 +1532,7 @@ main#workspace{padding:22px 4vw}h1{font-size:25px}}
         </div>
 
         <div class="card">
-            <h3>Primary storage</h3>
+            <h3>First reported drive</h3>
             <div id="diskUsage" class="value">--</div>
             <p id="diskDetails" class="sub"></p>
         </div>
@@ -1417,20 +1546,21 @@ main#workspace{padding:22px 4vw}h1{font-size:25px}}
     </section>
 
     <section class="card">
-        <h3>All detected drives</h3>
-        <div id="allDisks" class="muted">
-            No diagnostic data yet.
-        </div>
-    </section>
-
-    <section class="card">
         <h3>Diagnostic findings</h3>
         <div id="findings">
             No diagnostic data yet.
         </div>
 
 
-</section></div><div data-tab="network" hidden><section class="card">
+</section>
+    <section class="card">
+        <h3>All detected drives</h3>
+        <div id="allDisks" class="muted">
+            No diagnostic data yet.
+        </div>
+    </section>
+
+</div><div data-tab="network" hidden><section class="card">
 
     <h2>Network</h2>
 
@@ -1452,7 +1582,7 @@ main#workspace{padding:22px 4vw}h1{font-size:25px}}
     <div class="grid">
 
         <div class="card">
-            <h3>Dns resolution</h3>
+            <h3>DNS resolution</h3>
             <div id="dnsStatus" class="value">--</div>
             <p id="dnsDetails" class="sub"></p>
         </div>
@@ -1464,28 +1594,29 @@ main#workspace{padding:22px 4vw}h1{font-size:25px}}
         </div>
 
         <div class="card">
-            <h3>Public ip connectivity</h3>
+            <h3>Public IP connectivity</h3>
             <div id="publicStatus" class="value">--</div>
             <p id="publicDetails" class="sub"></p>
         </div>
 
         <div class="card">
-            <h3>Https connectivity</h3>
+            <h3>HTTPS connectivity</h3>
             <div id="httpsStatus" class="value">--</div>
             <p id="httpsDetails" class="sub"></p>
         </div>
 
     </div>
 
+    <h3>Network findings</h3>
+    <div id="networkFindings" class="muted">
+        Run diagnostics to view findings.
+    </div>
     <h3>Network adapters</h3>
     <div id="networkAdapters" class="muted">
         No network information available.
     </div>
 
-    <h3>Network findings</h3>
-    <div id="networkFindings" class="muted">
-        No network diagnostic findings.
-    </div>
+
 
 </section></div><div data-tab="storage" hidden><section class="card" id="windowsStorageSection">
     <h2>Windows &amp; storage</h2>
@@ -1526,6 +1657,13 @@ main#workspace{padding:22px 4vw}h1{font-size:25px}}
         </div>
     </div>
 
+    <h3>Windows &amp; storage findings</h3>
+    <div id="wsFindings" class="muted">
+        No diagnostic findings available.
+    </div>
+
+    <h3>Overall diagnostic status</h3>
+    <div id="wsOverallStatus" class="value">--</div>
     <h3>Storage overview</h3>
     <div id="wsStorage" class="muted">
         No storage information available.
@@ -1536,13 +1674,7 @@ main#workspace{padding:22px 4vw}h1{font-size:25px}}
         Physical disk health has not been checked.
     </div>
 
-    <h3>WINDOWS &amp; STORAGE FINDINGS</h3>
-    <div id="wsFindings" class="muted">
-        No diagnostic findings available.
-    </div>
 
-    <h3>Overall diagnostic status</h3>
-    <div id="wsOverallStatus" class="value">--</div>
 </section>
 
 
@@ -1565,6 +1697,8 @@ main#workspace{padding:22px 4vw}h1{font-size:25px}}
     <div id="printerOverallStatus"></div>
     <div id="printerSummary" class="printer-summary-grid"></div>
 
+    <h3 class="printer-section-heading">Diagnostic Findings</h3>
+    <div id="printerFindings"></div>
     <h3 class="printer-section-heading">Installed Printers</h3>
     <div id="printerDevices"></div>
 
@@ -1574,14 +1708,11 @@ main#workspace{padding:22px 4vw}h1{font-size:25px}}
     <h3 class="printer-section-heading">Print Spooler</h3>
     <div id="printerSpooler"></div>
 
-    <h3 class="printer-section-heading">Printer Drivers</h3>
-    <div id="printerDrivers"></div>
+    <details class="details-panel"><summary>Printer Drivers</summary><div id="printerDrivers"></div></details>
 
-    <h3 class="printer-section-heading">Printer Ports</h3>
-    <div id="printerPorts"></div>
+    <details class="details-panel"><summary>Printer Ports</summary><div id="printerPorts"></div></details>
 
-    <h3 class="printer-section-heading">Diagnostic Findings</h3>
-    <div id="printerFindings"></div>
+
 </section>
 
 
@@ -1728,25 +1859,78 @@ async function copySummary(report){
 }
 function reportUrl(report){return '/api/reports/'+encodeURIComponent(report.report_id)+'/pdf'}
 
-async function fetchPDF(report){
-    if(!report){alert('Run a scan or select a saved report first.');return}
-    try {
-        const res=await fetch(reportUrl(report),{cache:'no-store',signal:AbortSignal.timeout(30000)});
-        if(!res.ok)throw Error('HTTP '+res.status);
-        const url=URL.createObjectURL(await res.blob());
-        const a=document.createElement('a');
-        a.href=url;a.download='WITDA-'+report.report_id+'.pdf';document.body.append(a);a.click();a.remove();
-        setTimeout(()=>URL.revokeObjectURL(url),60000);
-    }catch(e){alert('PDF unavailable. Your JSON is still saved. '+e.message)}
+const desktopMode=new URLSearchParams(location.search).get("desktop")==="1";
+let exportPending=false;
+function exportNotice(text,tone="normal"){
+    let el=document.getElementById("exportNotice");
+    if(!el){
+        el=document.createElement("div");el.id="exportNotice";el.setAttribute("role","status");
+        document.body.appendChild(el);
+    }
+    el.textContent=text;el.dataset.tone=tone;el.hidden=false;
+    clearTimeout(exportNotice.timer);
+    exportNotice.timer=setTimeout(()=>{el.hidden=true},6000);
 }
+async function exportReport(report,kind){
+    if(!report?.report_id){exportNotice("Run a scan or select a saved report first.","warning");return false}
+    if(exportPending)return false;
+    if(runningModules.size){exportNotice("Wait for the diagnostic to finish.","warning");return false}
+    exportPending=true;
+    const controls=[...document.querySelectorAll('button')].filter(b=>!b.disabled && /Download PDF|Export JSON|Download JSON/i.test(b.textContent));
+    controls.forEach(b=>b.disabled=true);
+    try{
+        if(desktopMode || window.pywebview){
+            const api=window.pywebview?.api;
+            if(!api?.export_report)throw Error("Desktop export is still starting. Try again.");
+            exportNotice("Choose where to save the "+kind.toUpperCase()+" report.");
+            const result=await api.export_report(report.report_id,kind);
+            if(result?.status==="cancelled"){exportNotice("Export cancelled.");return false}
+            if(result?.status!=="saved")throw Error(result?.message||"Could not save report.");
+            exportNotice("Saved · "+result.filename);
+            return true;
+        }
+        let blob;
+        if(kind==="pdf"){
+            const res=await fetch(reportUrl(report),{cache:"no-store",signal:AbortSignal.timeout(30000)});
+            if(!res.ok)throw Error("HTTP "+res.status);
+            blob=await res.blob();
+        }else blob=new Blob([JSON.stringify(report,null,4)],{type:"application/json"});
+        const url=URL.createObjectURL(blob);
+        const a=document.createElement("a");a.href=url;a.download="WITDA-"+report.report_id+"."+kind;
+        document.body.append(a);try{a.click()}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+        exportNotice("Download requested. Check your browser downloads.");
+        return true;
+    }catch(error){
+        exportNotice("Export failed. Saved report is preserved. "+error.message,"warning");return false;
+    }finally{controls.forEach(b=>b.disabled=false);exportPending=false}
+}
+function fetchPDF(report){return exportReport(report,"pdf")}
 const savedRuns = new Map();
 const runningModules = new Set();
+function orderedFindings(items){
+    const priority = {critical:0,high:0,warning:1,medium:1,low:2,unknown:3};
+    return [...(Array.isArray(items)?items:[])].sort((a,b)=>(priority[a.severity]??3)-(priority[b.severity]??3));
+}
+function findingTone(severity){
+    return ["critical","high"].includes(severity) ? "high" :
+        ["warning","medium"].includes(severity) ? "warning" : "neutral";
+}
+function setResultStatus(el,status){
+    el.textContent=String(status||"unknown").toUpperCase();
+    el.dataset.resultTone=String(status||"unknown").toLowerCase();
+}
+function percent(value){return Number.isFinite(value)?value+"%":"Unavailable"}
+function yesNo(value){return value===true?"Yes":value===false?"No":"Unknown"}
+
 async function requestJSON(path, method = "GET", timeout = 30000) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeout);
     try {
         const response = await fetch(path, {method, signal: controller.signal, cache:"no-store"});
-        if (!response.ok) throw new Error("HTTP " + response.status);
+        if (!response.ok) {
+            const payload = await response.json().catch(()=>({}));
+            throw new Error(typeof payload.detail==="string"?payload.detail:"HTTP "+response.status);
+        }
         return await response.json();
     } catch (error) {
         if (error.name === "AbortError") {
@@ -1760,30 +1944,51 @@ async function requestJSON(path, method = "GET", timeout = 30000) {
     }
 }
 async function runAndSave(key, messageId, render) {
-    if (runningModules.has(key)) return;
     const message = document.getElementById(messageId);
+    if (runningModules.size || exportPending) {
+        message.textContent="A diagnostic is already running. Please wait.";
+        return;
+    }
+    message.setAttribute("role","status");
+    const controls = [...new Set([...document.querySelectorAll('[data-tab] button[onclick^="run"]'),
+        ...message.closest("[data-tab]").querySelectorAll("button")])].filter(b=>!b.disabled);
+    controls.forEach(b=>b.disabled=true);
     runningModules.add(key);
-    savedRuns.delete(key);
-    message.textContent = "Running diagnostics and saving report…";
+    const started = performance.now();
+    const previousMessage = savedRuns.has(key) ? " · previous saved result visible" : "";
+    message.textContent = "Running diagnostics and saving report…" + previousMessage;
+    message.classList.add("scan-active");
     try {
         const result = await requestJSON("/api/reports/" + key, "POST", 120000);
         if (!result?.report?.diagnostic_data || !result.report.report_id)
             throw new Error("Incomplete report response.");
-        savedRuns.set(key, result);
         try {
             render(result.report.diagnostic_data);
-            message.textContent = result.pdf_saved ? "PDF and JSON saved. PDF: reports/pdf/"+result.report_id+".pdf" : "JSON saved. Retry PDF from History.";
+            const pane=message.closest("[data-tab]");
+            if(pane && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+                pane.animate([{opacity:.75,transform:"translateY(3px)"},{opacity:1,transform:"translateY(0)"}],{duration:180,easing:"ease-out"});
+            savedRuns.set(key, result);
+            const elapsed = Number.isFinite(result.elapsed_seconds) ? result.elapsed_seconds.toFixed(1) : ((performance.now()-started)/1000).toFixed(1);
+            const status = String(result.report.overall_status || result.report.diagnostic_data.overall_status || "unknown").toUpperCase();
+            const count = result.report.findings_count ?? result.report.diagnostic_data.findings?.length ?? 0;
+            message.textContent = (result.pdf_saved ? "PDF and JSON saved." : "JSON saved. Retry PDF from History.") +
+                " · "+status+" · "+count+" findings · "+elapsed+" s";
         } catch (error) {
-            message.textContent = "Report saved. Display failed. " + error.message;
+            message.textContent = "Report saved, but display could not finish. Open History for the complete result. " + error.message;
+            savedRuns.delete(key);
         }
         void loadWitdaHistory();
     } catch (error) {
-        message.textContent = "Could not confirm a saved result. " + error.message;
+        message.textContent = "Could not confirm a saved result. " + error.message +
+            (savedRuns.has(key) ? " Previous saved result still shown." : "");
+        void loadWitdaHistory();
     } finally {
+        message.classList.remove("scan-active");
+        controls.forEach(b=>b.disabled=false);
         runningModules.delete(key);
     }
 }
-function exportSaved(key, messageId) {
+async function exportSaved(key, messageId) {
     if (runningModules.has(key)) return;
     const message = document.getElementById(messageId);
     const result = savedRuns.get(key);
@@ -1792,8 +1997,7 @@ function exportSaved(key, messageId) {
         return;
     }
     try {
-        downloadReportJSON(result.report);
-        message.textContent = "Download requested. The saved copy is in History.";
+        await downloadReportJSON(result.report);
     } catch (error) {
         message.textContent = "Export failed. " + error.message;
     }
@@ -1802,59 +2006,62 @@ function runDiagnostics() { return runAndSave("pc-health", "message", displayRes
 
 function displayResults(data) {
 
-    const device = data.device;
-    const performance = data.performance;
+    const device = data.device || {};
+    const performance = data.performance || {};
 
     document.getElementById("deviceName").textContent =
         device.hostname;
 
     document.getElementById("windowsInfo").textContent =
-        device.operating_system.edition +
+        (device.operating_system?.edition || "Unavailable") +
         " | Version: " +
-        device.operating_system.display_version +
+        (device.operating_system?.display_version || "Unavailable") +
         " | Build: " +
-        device.operating_system.build;
+        (device.operating_system?.build || "Unavailable");
 
     document.getElementById("cpuModel").textContent =
         "Processor: " + device.cpu_model;
 
     document.getElementById("uptime").textContent =
-        "Uptime: " + data.uptime.days + " days";
+        "Uptime: " + (data.uptime?.days == null ? "Unavailable" : data.uptime.days + " days");
 
     document.getElementById("cpuUsage").textContent =
-        performance.cpu_usage_percent + "%";
+        percent(performance.cpu_usage_percent);
 
     document.getElementById("ramUsage").textContent =
-        performance.ram_usage_percent + "%";
+        percent(performance.ram_usage_percent);
 
     document.getElementById("ramDetails").textContent =
         performance.ram_used_gb + " GB used / " +
         performance.ram_total_gb + " GB total";
 
-    document.getElementById("healthStatus").textContent =
-        data.overall_status.toUpperCase();
+    setResultStatus(document.getElementById("healthStatus"), data.overall_status);
 
-    const disks = data.storage;
+    const disks = Array.isArray(data.storage) ? data.storage : [];
 
     if (disks.length > 0) {
 
         const primary = disks[0];
 
         document.getElementById("diskUsage").textContent =
-            primary.free_percent + "% free";
+            Number.isFinite(primary.free_percent) ? primary.free_percent + "% free" : "Unavailable";
 
         document.getElementById("diskDetails").textContent =
-            primary.free_gb + " GB free / " +
-            primary.total_gb + " GB total";
+            (primary.free_gb ?? "—") + " GB free / " +
+            (primary.total_gb ?? "—") + " GB total";
 
         document.getElementById("allDisks").innerHTML =
-            disks.map(disk => `
-                <div class="finding">
+            disks.map(disk => {
+                const free = disk.free_percent;
+                const valid = Number.isFinite(free) && free >= 0 && free <= 100;
+                const [tone,label] = !valid ? ["","N/A"] : free < 10 ? ["danger","Critical"] :
+                    free < 20 ? ["caution","Low"] : ["good","Normal"];
+                return `<div class="drive-line ${tone}">
                     <strong>${escapeHtml(disk.device)}</strong>
-                    <p>${disk.used_gb} GB used / ${disk.total_gb} GB total</p>
-                    <p>${disk.free_percent}% free</p>
-                </div>
-            `).join("");
+                    <span>${escapeHtml(disk.used_gb ?? "—")} GB used / ${escapeHtml(disk.total_gb ?? "—")} GB total</span>
+                    <div class="track" aria-hidden="true"><i style="width:${valid ? free : 0}%"></i></div>
+                    <b>${valid ? free + "% free" : "Unknown"}</b><em>${label}</em></div>`;
+            }).join("");
 
     } else {
 
@@ -1871,7 +2078,7 @@ function displayResults(data) {
 
     const findingsElement = document.getElementById("findings");
 
-    if (data.findings.length === 0) {
+    if (!(data.findings || []).length) {
 
         findingsElement.innerHTML =
             '<div class="finding normal">' +
@@ -1880,8 +2087,8 @@ function displayResults(data) {
 
     } else {
 
-        findingsElement.innerHTML = data.findings.map(item => `
-            <div class="finding ${item.severity === "high" ? "high" : ""}">
+        findingsElement.innerHTML = orderedFindings(data.findings).map(item => `
+            <div class="finding ${findingTone(item.severity)}">
                 <strong>${escapeHtml(item.name)}</strong>
                 <p>${escapeHtml(item.value)}</p>
                 <p>${escapeHtml(item.message)}</p>
@@ -1911,9 +2118,8 @@ function displayNetworkResults(data) {
 
         if (!status || !info) return;
 
-        status.textContent =
-            success === true ? "PASS" :
-            success === false ? "FAIL" : "UNAVAILABLE";
+        status.textContent = success === true ? "PASS" : success === false ? "FAIL" : "UNAVAILABLE";
+        status.dataset.resultTone=success===true?"normal":success===false?"warning":"unknown";
 
         info.textContent = details || "No diagnostic details available.";
     }
@@ -1921,18 +2127,18 @@ function displayNetworkResults(data) {
     const dns = tests.dns_resolution || {};
     setNetworkCard(
         "dnsStatus", "dnsDetails", dns.success,
-        `${dns.hostname || "DNS"} | ${dns.response_time_ms ?? "N/A"} ms | ${(dns.resolved_addresses || []).join(", ")}`
+        `${dns.hostname || "DNS"} · ${dns.response_time_ms ?? "N/A"} ms · ${(dns.resolved_addresses || []).join(", ") || dns.message || "Unavailable"}`
     );
 
     const gateway = tests.gateway_ping || {};
     setNetworkCard(
-        "gatewayStatus", "gatewayDetails", gateway.ping_success,
+        "gatewayStatus", "gatewayDetails", gateway.command_completed === false ? null : gateway.ping_success,
         `${gateway.target || "Gateway"} | Latency: ${gateway.average_latency_ms ?? "N/A"} ms | Packet loss: ${gateway.packet_loss_percent ?? "N/A"}%`
     );
 
     const publicIp = tests.public_ip_ping || {};
     setNetworkCard(
-        "publicStatus", "publicDetails", publicIp.ping_success,
+        "publicStatus", "publicDetails", publicIp.command_completed === false ? null : publicIp.ping_success,
         `${publicIp.target || "Public IP"} | Latency: ${publicIp.average_latency_ms ?? "N/A"} ms | Packet loss: ${publicIp.packet_loss_percent ?? "N/A"}%`
     );
 
@@ -1952,23 +2158,15 @@ const allAdapters = Array.isArray(data.adapters)
     ? data.adapters
     : [];
 
-const primaryAdapter = allAdapters.find(
-    adapter => adapter.name === data.gateway_interface
-);
-
-const otherConnectedAdapters = allAdapters.filter(
-    adapter =>
-        adapter !== primaryAdapter &&
-        adapter.is_up === true &&
-        Array.isArray(adapter.ipv4) &&
-        adapter.ipv4.length > 0
-);
-
-const inactiveAdapters = allAdapters.filter(
-    adapter =>
-        adapter !== primaryAdapter &&
-        !otherConnectedAdapters.includes(adapter)
-);
+const routeName = String(data.gateway_interface || "").trim().toLowerCase();
+const loopback = a => /^loopback/i.test(a.name) ||
+    (a.ipv4?.length && a.ipv4.every(ip => /^127[.]/.test(ip.address)));
+const primaryAdapter = routeName && allAdapters.find(a =>
+    !loopback(a) && String(a.name).trim().toLowerCase() === routeName);
+const otherConnectedAdapters = allAdapters.filter(a =>
+    a !== primaryAdapter && a.is_up === true && !loopback(a));
+const inactiveAdapters = allAdapters.filter(a =>
+    a !== primaryAdapter && !otherConnectedAdapters.includes(a));
 
 // Reusable adapter display
 
@@ -1985,38 +2183,14 @@ function renderAdapter(adapter) {
         ? adapter.ipv6.join(", ")
         : "";
 
-    return `
-        <div class="finding">
-
-            <strong>${escapeHtml(adapter.name)}</strong>
-
-            <p>
-                Status:
-                ${adapter.is_up === true ? "UP" : "DOWN"}
-            </p>
-
-            <p>
-                IPv4:
-                ${escapeHtml(ipv4 || "Unavailable")}
-            </p>
-
-            <p>
-                IPv6:
-                ${escapeHtml(ipv6 || "Unavailable")}
-            </p>
-
-            <p>
-                Speed:
-                ${adapter.speed_mbps ?? "Unavailable"} Mbps
-            </p>
-
-            <p>
-                MTU:
-                ${adapter.mtu ?? "Unavailable"}
-            </p>
-
-        </div>
-    `;
+    const speed = adapter.speed_mbps > 0 ? escapeHtml(adapter.speed_mbps) + " Mbps" : "Unavailable";
+    return `<div class="adapter">
+        <strong>${escapeHtml(adapter.name)}</strong>
+        <b class="${adapter.is_up ? 'good' : ''}">${adapter.is_up ? 'UP' : adapter.is_up === false ? 'DOWN' : 'UNKNOWN'}</b>
+        <span>IPv4 · ${escapeHtml(ipv4 || "Unavailable")}</span>
+        <span>Speed · ${speed}</span><span>MTU · ${escapeHtml(adapter.mtu ?? "—")}</span>
+        <details><summary>IPv6 addresses</summary>${escapeHtml(ipv6 || "Unavailable")}</details>
+        </div>`;
 }
 
 if (allAdapters.length === 0) {
@@ -2030,14 +2204,13 @@ if (allAdapters.length === 0) {
     // Primary adapter
 
     adapterHTML += `
-        <h4>PRIMARY NETWORK ADAPTER</h4>
+        <h4>Default route adapter</h4>
     `;
 
     adapterHTML += primaryAdapter
         ? renderAdapter(primaryAdapter)
         : `
-            <div class="finding">
-                Primary adapter could not be identified.
+            <div class="finding neutral">The default route could not be matched to an adapter.
             </div>
         `;
 
@@ -2046,7 +2219,7 @@ if (allAdapters.length === 0) {
     if (otherConnectedAdapters.length > 0) {
 
         adapterHTML += `
-            <h4>OTHER CONNECTED ADAPTERS</h4>
+            <h4>${primaryAdapter ? "Other connected adapters" : "Connected adapters"}</h4>
         `;
 
         adapterHTML += otherConnectedAdapters
@@ -2061,7 +2234,7 @@ if (allAdapters.length === 0) {
         adapterHTML += `
             <details>
                 <summary>
-                    Other / Inactive Adapters
+                    Loopback and inactive adapters
                     (${inactiveAdapters.length})
                 </summary>
 
@@ -2077,7 +2250,7 @@ if (allAdapters.length === 0) {
 
     const findings = document.getElementById("networkFindings");
 
-    if (data.findings.length === 0) {
+    if (!(data.findings || []).length) {
 
         findings.innerHTML =
             '<div class="finding normal">' +
@@ -2086,10 +2259,10 @@ if (allAdapters.length === 0) {
 
     } else {
 
-        findings.innerHTML = data.findings.map(item => `
+        findings.innerHTML = orderedFindings(data.findings).map(item => `
 
             <div class="finding ${
-                item.severity === "high" ? "high" : ""
+                findingTone(item.severity)
             }">
 
                 <strong>${escapeHtml(item.name)}</strong>
@@ -2117,7 +2290,7 @@ function displayWindowsStorageResults(data) {
     const windows = data.windows || {};
     const storage = data.storage || {};
     const physical = data.physical_disk_health || {};
-    const findings = Array.isArray(data.findings) ? data.findings : [];
+    const findings = orderedFindings(data.findings);
 
     document.getElementById("wsHostname").textContent =
         windows.hostname || "Unavailable";
@@ -2132,7 +2305,7 @@ function displayWindowsStorageResults(data) {
     document.getElementById("wsArchitecture").textContent =
         windows.architecture || "Unavailable";
 
-    const uptime = Number(windows.uptime_seconds);
+    const uptime = windows.uptime_seconds;
     document.getElementById("wsUptime").textContent =
         Number.isFinite(uptime) && uptime >= 0
             ? Math.floor(uptime / 86400) + " days"
@@ -2149,10 +2322,9 @@ function displayWindowsStorageResults(data) {
             storage.error || "No accessible storage partitions detected.";
     } else {
         storageElement.innerHTML = partitions.map(disk => {
-            const free = Number(disk.free_percent);
-            const safeFree = Number.isFinite(free)
-                ? Math.max(0, Math.min(100, free))
-                : 0;
+            const safeFree = disk.free_percent;
+            if (!Number.isFinite(safeFree) || safeFree < 0 || safeFree > 100)
+                return `<div class="storage-card"><strong>${escapeHtml(disk.mountpoint || disk.device || "Drive")}</strong> · Free space unavailable</div>`;
 
             const severity = safeFree < 10
                 ? "critical"
@@ -2187,32 +2359,26 @@ function displayWindowsStorageResults(data) {
 
     if (physical.available !== true) {
         physicalElement.innerHTML = `
-            <div class="finding">
+            <div class="finding neutral">
                 <strong>Physical disk health unavailable</strong>
                 <p>${escapeHtml(physical.error || "This Windows system did not return physical disk health information.")}</p>
-                <p class="sub">This is an unavailable check, not proof of disk failure.</p>
+                <p class="sub">Disk condition is unknown. Run the check again when Windows is responsive.</p>
             </div>
         `;
     } else if (physicalDisks.length === 0) {
         physicalElement.textContent =
             "No physical disks were returned by Windows.";
     } else {
-        physicalElement.innerHTML = physicalDisks.map(disk => `
-            <div class="finding ${
-                String(disk.HealthStatus || "").toLowerCase() === "unhealthy"
-                    ? "high"
-                    : ""
-            }">
-                <strong>${escapeHtml(disk.FriendlyName || "Physical disk")}</strong>
-                <p>Health: ${escapeHtml(disk.HealthStatus || "Unknown")}</p>
-                <p>Operational status: ${escapeHtml(
-                    Array.isArray(disk.OperationalStatus)
-                        ? disk.OperationalStatus.join(", ")
-                        : String(disk.OperationalStatus || "Unknown")
-                )}</p>
-                <p>Media type: ${escapeHtml(disk.MediaType || "Unknown")}</p>
-            </div>
-        `).join("");
+        physicalElement.innerHTML = physicalDisks.map(disk => {
+            const health=String(disk.health_status ?? disk.HealthStatus ?? "Unknown");
+            const state=health.toLowerCase();
+            const tone=state==="unhealthy"?"high":state==="warning"?"warning":state==="healthy"?"normal":"neutral";
+            const operational=disk.operational_status ?? disk.OperationalStatus ?? "Unknown";
+            return `<div class="finding ${tone}"><strong>${escapeHtml(disk.name || disk.FriendlyName || "Physical disk")}</strong>
+                <span class="level">${escapeHtml(health)}</span>
+                <p>Operational status: ${escapeHtml(Array.isArray(operational)?operational.join(", "):operational)}</p>
+                <p>Media type: ${escapeHtml(disk.media_type ?? disk.MediaType ?? "Unknown")}</p></div>`;
+        }).join("");
     }
 
     const findingsElement = document.getElementById("wsFindings");
@@ -2232,7 +2398,7 @@ function displayWindowsStorageResults(data) {
             return `
                 <div class="finding ${cssClass}">
                     <strong>${escapeHtml(item.name || "Diagnostic finding")}</strong>
-                    <p>Severity: ${escapeHtml(severity || "Unknown")}</p>
+                    <span class="level ${cssClass==="high"?"danger":"caution"}">${escapeHtml(severity || "Unknown")} severity</span>
                     <p>${escapeHtml(item.message || "")}</p>
                     <p><strong>Recommendation:</strong>
                     ${escapeHtml(item.recommendation || "Review this finding.")}</p>
@@ -2242,7 +2408,7 @@ function displayWindowsStorageResults(data) {
     }
 
     const overall = String(data.overall_status || "unknown").toUpperCase();
-    document.getElementById("wsOverallStatus").textContent = overall;
+    setResultStatus(document.getElementById("wsOverallStatus"),overall);
 }
 
 function saveWindowsStorageReport() { exportSaved("windows-storage", "windowsStorageMessage"); }
@@ -2283,12 +2449,13 @@ function formatPrinterDate(value) {
 
 function displayPrinterResults(data) {
     const summary = data.summary || {};
+    const unavailable = key => data.availability?.[key]?.available === false;
     const status = data.overall_status || "unknown";
 
     const statusElement = document.getElementById("printerOverallStatus");
     const statusClass = status === "critical"
         ? "critical"
-        : status === "warning" ? "warning" : "";
+        : status === "warning" ? "warning" : status === "normal" ? "" : "unknown";
 
     statusElement.innerHTML =
         '<div class="printer-device-card">' +
@@ -2298,10 +2465,10 @@ function displayPrinterResults(data) {
         '</span></div>';
 
     const summaryItems = [
-        ["Installed Printers", summary.printer_count ?? 0],
-        ["Drivers", summary.driver_count ?? 0],
-        ["Ports", summary.port_count ?? 0],
-        ["Print Jobs", summary.print_job_count ?? 0],
+        ["Installed Printers", summary.printer_count ?? "Unavailable"],
+        ["Drivers", summary.driver_count ?? "Unavailable"],
+        ["Ports", summary.port_count ?? "Unavailable"],
+        ["Print Jobs", summary.print_job_count ?? "Unavailable"],
         ["Default Printer", summary.default_printer || "Not identified"],
         ["Spooler", summary.spooler_status || "Unavailable"]
     ];
@@ -2314,7 +2481,7 @@ function displayPrinterResults(data) {
             '</div>'
         ).join("");
 
-    const detailsByName = {};
+    const detailsByName = Object.create(null);
     (data.printer_details || []).forEach(item => {
         detailsByName[item.Name] = item;
     });
@@ -2328,7 +2495,8 @@ function displayPrinterResults(data) {
                     ["error", "pending deletion", "offline"].includes(flag)
                 );
 
-                const badgeClass = isProblem ? "critical" : "";
+                const badgeClass = isProblem ? "critical" : flags.includes("unknown") ? "unknown" :
+                    flags.some(f => ["paused","paper jam","paper out","door open","toner low","no toner","paper problem","user intervention"].includes(f)) ? "warning" : "";
                 const label = flags.join(", ");
 
                 return '<div class="printer-device-card">' +
@@ -2338,11 +2506,11 @@ function displayPrinterResults(data) {
                     '<div class="printer-meta">' +
                     '<p><strong>Driver:</strong> ' + escapeHtml(printer.DriverName || "Unavailable") + '</p>' +
                     '<p><strong>Port:</strong> ' + escapeHtml(printer.PortName || "Unavailable") + '</p>' +
-                    '<p><strong>Default:</strong> ' + (details.Default ? "Yes" : "No") + '</p>' +
-                    '<p><strong>Work Offline:</strong> ' + (details.WorkOffline ? "Yes" : "No") + '</p>' +
+                    '<p><strong>Default:</strong> ' + yesNo(details.Default) + '</p>' +
+                    '<p><strong>Work Offline:</strong> ' + yesNo(details.WorkOffline) + '</p>' +
                     '</div></div>';
             }).join("")
-            : '<p>No installed printers were returned by Windows.</p>';
+            : '<p>'+(unavailable('printers')?'Printer inventory unavailable.':'No installed printers returned by Windows.')+'</p>';
 
     const jobs = data.jobs || [];
     document.getElementById("printerJobs").innerHTML =
@@ -2357,7 +2525,7 @@ function displayPrinterResults(data) {
                 '<td>' + escapeHtml(String(job.Size ?? "Unknown")) + ' bytes</td></tr>'
               ).join("") +
               '</tbody></table></div>'
-            : '<p>No print jobs currently reported by Windows.</p>';
+            : '<p>'+(unavailable('jobs')?'Print queue unavailable.':'No print jobs currently reported by Windows.')+'</p>';
 
     const spooler = (data.spooler || [])[0];
     document.getElementById("printerSpooler").innerHTML =
@@ -2371,20 +2539,20 @@ function displayPrinterResults(data) {
             : '<p>Print Spooler information unavailable.</p>';
 
     document.getElementById("printerDrivers").innerHTML =
-        renderPrinterTable(
+        unavailable("drivers") ? "<p>Printer driver inventory unavailable.</p>" : renderPrinterTable(
             data.drivers || [],
             ["Name", "Manufacturer", "MajorVersion"],
             ["Driver", "Manufacturer", "Version"]
         );
 
     document.getElementById("printerPorts").innerHTML =
-        renderPrinterTable(
+        unavailable("ports") ? "<p>Printer port inventory unavailable.</p>" : renderPrinterTable(
             data.ports || [],
             ["Name", "Description", "PrinterHostAddress"],
             ["Port", "Description", "Host Address"]
         );
 
-    const findings = data.findings || [];
+    const findings = orderedFindings(data.findings);
     document.getElementById("printerFindings").innerHTML =
         findings.length
             ? findings.map(finding => {
@@ -2435,7 +2603,8 @@ function decodePrinterFlags(value) {
         [16777216, "power save"]
     ];
 
-    const number = Number(value || 0);
+    const number = Number(value);
+    if (value == null || !String(value).trim() || !Number.isInteger(number) || number < 0) return ["unknown"];
 
     if (!number) return ["normal"];
 
@@ -2540,9 +2709,9 @@ async function loadWitdaHistory() {
         })) document.getElementById(id).textContent = count;
         renderWitdaOverview();
         renderWitdaHistory();
-        status(historyTotal > witdaHistoryReports.length
+        status((historyTotal > witdaHistoryReports.length
             ? historyTotal + " saved reports. Table and filters cover the latest 200."
-            : historyTotal + " saved reports.");
+            : historyTotal + " saved reports.") + (result.skipped ? " Skipped " + result.skipped + " unreadable or unsupported files." : ""));
     } catch (error) {
         if (token === historySequence)
             status("Refresh failed. Counts may be outdated. " + error.message);
@@ -2615,7 +2784,7 @@ function renderWitdaHistory() {
                 <td>
                     <button class="history-action"
                         type="button"
-                        onclick="openWitdaReport('${reportId}')">
+                        data-open-report="${reportId}">
                         View
                     </button>
                 </td>
@@ -2644,6 +2813,10 @@ function renderWitdaHistory() {
     `;
 }
 
+document.addEventListener('click',event=>{
+    const button=event.target.closest('button[data-open-report]');
+    if(button)openWitdaReport(button.dataset.openReport);
+});
 let detailSequence = 0;
 async function openWitdaReport(reportId) {
     if(location.hash!=='#history'){history.pushState(null,'','#history');switchTab()}
@@ -2697,9 +2870,9 @@ function renderWitdaReportDetails() {
             const severity = item.severity || item.status || "Unknown";
 
             return `
-                <div class="finding">
+                <div class="finding ${/^(high|critical)$/i.test(severity) ? "high" : /^(medium|warning)$/i.test(severity) ? "warning" : "neutral"}">
                     <strong>${historyEscapeHtml(title)}</strong>
-                    <p>Severity: ${historyEscapeHtml(severity)}</p>
+                    <span class="level">${historyEscapeHtml(severity)} severity</span>
                     <p>${historyEscapeHtml(description)}</p>
                     ${recommendation
                         ? `<p><strong>Recommendation:</strong> ${historyEscapeHtml(recommendation)}</p>`
@@ -2784,20 +2957,7 @@ function downloadWitdaCurrentReport() {
     downloadReportJSON(witdaCurrentReport);
 }
 
-function downloadReportJSON(report) {
-    const blob = new Blob([JSON.stringify(report, null, 4)], {type:"application/json"});
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = report.report_id + ".json";
-    document.body.appendChild(link);
-    try { link.click(); }
-    finally {
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 30000);
-    }
-}
-
+function downloadReportJSON(report) {return exportReport(report,"json")}
 
 // =====================================================
 // END WITDA DIAGNOSTIC HISTORY
@@ -2931,7 +3091,7 @@ function renderWitdaOverview() {
 
                     <button type="button"
                         class="witda-overview-open"
-                        onclick="openWitdaReport('${reportId}')">
+                        data-open-report="${reportId}">
                         View
                     </button>
 
@@ -2973,7 +3133,7 @@ function renderWitdaOverview() {
 
                     <button type="button"
                         class="witda-overview-open"
-                        onclick="openWitdaReport('${reportId}')">
+                        data-open-report="${reportId}">
                         Review
                     </button>
 
@@ -2995,8 +3155,17 @@ loadWitdaHistory();
 function switchTab(){
  const tabs=[...document.querySelectorAll('[data-tab]')];
  const id=tabs.some(t=>t.dataset.tab===location.hash.slice(1))?location.hash.slice(1):'overview';
- tabs.forEach(t=>t.hidden=t.dataset.tab!==id);
- document.querySelectorAll('#rail a').forEach(a=>a.classList.toggle('active',a.hash==='#'+id));
+ tabs.forEach(t=>{
+    const wasHidden=t.hidden;
+    t.hidden=t.dataset.tab!==id;
+    if(wasHidden&&!t.hidden&&!matchMedia("(prefers-reduced-motion: reduce)").matches)
+        t.animate([{opacity:.65,transform:"translateY(5px)"},{opacity:1,transform:"translateY(0)"}],{duration:170,easing:"cubic-bezier(.2,.8,.2,1)"});
+ });
+ document.querySelectorAll('#rail a').forEach(a=>{
+    const active=a.hash==='#'+id;
+    a.classList.toggle("active",active);
+    if(active)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
+ });
  window.scrollTo(0,0)
 }
 window.addEventListener('hashchange',switchTab);switchTab()

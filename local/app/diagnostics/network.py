@@ -1,4 +1,8 @@
 
+from concurrent.futures import ThreadPoolExecutor
+import ipaddress
+from queue import Queue, Empty
+from threading import Lock, Thread
 import json
 import platform
 import re
@@ -18,7 +22,8 @@ import psutil
 
 DNS_TEST_HOST = "example.com"
 PING_TEST_IP = "1.1.1.1"
-HHTTPS_TEST_URL = "https://www.microsoft.com"
+HTTPS_TEST_URL = "https://www.google.com/generate_204"
+_DNS_QUERY_LOCK = Lock()
 
 # --------------------------------------------------
 # 1. SAFE COMMAND EXECUTION
@@ -35,6 +40,8 @@ def run_command(arguments, timeout=8):
             arguments,
             capture_output=True,
             text=True,
+            encoding="utf-8" if str(arguments[0]).lower() == "powershell.exe" else None,
+            errors="replace",
             timeout=timeout,
             check=False,
             shell=False,
@@ -58,7 +65,7 @@ def run_command(arguments, timeout=8):
 
     except OSError as error:
         return {
-            "success": False,
+            "success": None,
             "stdout": "",
             "stderr": str(error),
             "returncode": None
@@ -124,18 +131,24 @@ def get_windows_ip_configuration():
         }
 
     command = r"""
+    $ErrorActionPreference = 'Stop'
+    $interfaces = @{}
+    Get-NetIPInterface -AddressFamily IPv4 -ErrorAction Stop | ForEach-Object {
+        $interfaces[[int]$_.InterfaceIndex] = $_
+    }
     $routes = @(
-        Get-NetRoute -AddressFamily IPv4 `
-            -DestinationPrefix '0.0.0.0/0' `
-            -ErrorAction SilentlyContinue |
-        Sort-Object RouteMetric, InterfaceIndex |
-        Select-Object -First 10 `
-            InterfaceAlias, InterfaceIndex, NextHop, RouteMetric
+        Get-NetRoute -AddressFamily IPv4 -DestinationPrefix '0.0.0.0/0' -ErrorAction Stop |
+        Where-Object { $interfaces.ContainsKey([int]$_.InterfaceIndex) -and
+                       $interfaces[[int]$_.InterfaceIndex].ConnectionState -eq 'Connected' } |
+        Select-Object InterfaceAlias, InterfaceIndex, NextHop, RouteMetric,
+            @{Name='InterfaceMetric';Expression={$interfaces[[int]$_.InterfaceIndex].InterfaceMetric}} |
+        Sort-Object @{Expression={[int]$_.RouteMetric + [int]$_.InterfaceMetric}}, InterfaceIndex |
+        Select-Object -First 10
     )
 
     $dns = @(
         Get-DnsClientServerAddress -AddressFamily IPv4 `
-            -ErrorAction SilentlyContinue |
+            -ErrorAction Stop |
         Where-Object { $_.ServerAddresses.Count -gt 0 } |
         Select-Object InterfaceAlias, InterfaceIndex, ServerAddresses
     )
@@ -154,7 +167,7 @@ def get_windows_ip_configuration():
             "-NoProfile",
             "-NonInteractive",
             "-Command",
-            command
+            '[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); ' + command
         ],
         timeout=12
     )
@@ -183,6 +196,10 @@ def get_windows_ip_configuration():
         if isinstance(dns_servers, dict):
             dns_servers = [dns_servers]
 
+        if not isinstance(gateways, list) or any(not isinstance(row, dict) for row in gateways):
+            raise ValueError("Unexpected route format.")
+        if not isinstance(dns_servers, list) or any(not isinstance(row, dict) for row in dns_servers):
+            raise ValueError("Unexpected DNS server format.")
         return {
             "available": True,
             "default_gateways": gateways,
@@ -235,17 +252,17 @@ def ping_host(host, count=4):
     output = result["stdout"]
 
     if platform.system() == "Windows":
-        replies = len(
-            re.findall(r"Reply from", output, re.IGNORECASE)
-        )
+        # Windows also prints "Reply from" for destination-unreachable errors.
+        # An IPv4 echo reply includes a numeric TTL; unreachable messages do not.
+        replies = len(re.findall(r"\bTTL\s*=\s*\d+", output, re.IGNORECASE))
     else:
         replies = len(
             re.findall(r"bytes from", output, re.IGNORECASE)
         )
 
-    loss_percent = round(
-        ((count - replies) / count) * 100, 1
-    )
+    completed = result["returncode"] is not None
+    replies = min(count, replies)
+    loss_percent = round(((count - replies) / count) * 100, 1) if completed else None
 
     latency_values = re.findall(
         r"time[=<]\s*([\d.]+)\s*ms",
@@ -259,15 +276,15 @@ def ping_host(host, count=4):
 
     return {
         "target": host,
-        "packets_sent": count,
-        "packets_received": replies,
+        "packets_sent": count if completed else None,
+        "packets_received": replies if completed else None,
         "packet_loss_percent": loss_percent,
         "average_latency_ms": (
             round(sum(latencies) / len(latencies), 2)
             if latencies else None
         ),
-        "command_completed": result["returncode"] is not None,
-        "ping_success": replies > 0,
+        "command_completed": completed,
+        "ping_success": replies > 0 if completed else None,
         "raw_summary": output[-1200:]
     }
 
@@ -276,46 +293,39 @@ def ping_host(host, count=4):
 # --------------------------------------------------
 
 def test_dns_resolution():
-
+    """Bound UI wait without multiplying stuck OS resolver threads."""
     start = time.perf_counter()
-
+    def response(success, message, addresses=()):
+        return {
+            "success": success, "hostname": DNS_TEST_HOST,
+            "resolved_addresses": list(addresses)[:5],
+            "response_time_ms": round((time.perf_counter() - start) * 1000, 2),
+            "message": message,
+        }
+    if not _DNS_QUERY_LOCK.acquire(blocking=False):
+        return response(None, "Previous OS DNS query still running; retry later.")
+    results = Queue(maxsize=1)
+    def resolve():
+        try:
+            rows = socket.getaddrinfo(DNS_TEST_HOST, 443, type=socket.SOCK_STREAM)
+            addresses = sorted({row[4][0] for row in rows})
+            results.put(response(bool(addresses), "DNS resolution successful." if addresses else "No DNS addresses returned.", addresses))
+        except socket.gaierror as exc:
+            results.put(response(False, f"DNS resolution failed: {exc}"))
+        except Exception as exc:
+            results.put(response(None, f"DNS check unavailable: {exc}"))
+        finally:
+            _DNS_QUERY_LOCK.release()
     try:
+        Thread(target=resolve, daemon=True, name="witda-dns-check").start()
+    except Exception:
+        _DNS_QUERY_LOCK.release()
+        return response(None, "Could not start DNS check.")
+    try:
+        return results.get(timeout=8)
+    except Empty:
+        return response(None, "DNS check exceeded the wait limit; actual resolution outcome unknown.")
 
-        results = socket.getaddrinfo(
-            DNS_TEST_HOST,
-            443,
-            type=socket.SOCK_STREAM
-        )
-
-        elapsed = round(
-            (time.perf_counter() - start) * 1000, 2
-        )
-
-        addresses = sorted({
-            item[4][0] for item in results
-        })
-
-        return {
-            "success": True,
-            "hostname": DNS_TEST_HOST,
-            "resolved_addresses": addresses[:5],
-            "response_time_ms": elapsed,
-            "message": "DNS resolution successful."
-        }
-
-    except socket.gaierror as error:
-
-        elapsed = round(
-            (time.perf_counter() - start) * 1000, 2
-        )
-
-        return {
-            "success": False,
-            "hostname": DNS_TEST_HOST,
-            "resolved_addresses": [],
-            "response_time_ms": elapsed,
-            "message": f"DNS resolution failed: {error}"
-        }
 
 # --------------------------------------------------
 # 6. HTTPS CONNECTIVITY TEST
@@ -337,15 +347,15 @@ def test_https_connectivity():
     try:
         result = subprocess.run(
             [
-                "curl.exe",
+                "curl.exe" if platform.system() == "Windows" else "curl",
                 "--silent",
                 "--show-error",
                 "--location",
                 "--connect-timeout", "5",
                 "--max-time", "10",
-                "--output", "NUL",
+                "--output", "NUL" if platform.system() == "Windows" else "/dev/null",
                 "--write-out", "%{http_code}|%{time_total}",
-                "https://www.google.com/generate_204"
+                HTTPS_TEST_URL
             ],
             capture_output=True,
             text=True,
@@ -416,7 +426,7 @@ def test_https_connectivity():
 
     except FileNotFoundError:
         return {
-            "success": False,
+            "success": None,
             "status_code": None,
             "response_time_ms": None,
             "elapsed_time_ms": None,
@@ -463,20 +473,26 @@ def generate_network_findings(
 
     findings = []
 
+    def usable_ipv4(entry):
+        try:
+            address = ipaddress.IPv4Address(entry.get("address") if isinstance(entry, dict) else entry)
+            return not (address.is_loopback or address.is_unspecified or address.is_link_local)
+        except (ValueError, TypeError):
+            return False
     active_adapters = [
         adapter for adapter in adapters
-        if adapter["is_up"] is True
-        and adapter["ipv4"]
+        if adapter.get("is_up") is True
+        and any(usable_ipv4(ip) for ip in adapter.get("ipv4", []))
     ]
 
     if not active_adapters:
 
         findings.append({
             "name": "No active IPv4 network adapter detected",
-            "severity": "high",
+            "severity": "medium",
             "message": (
-                "No adapter with an active status and "
-                "IPv4 address was detected."
+                "No active adapter with a usable non-loopback, non-link-local IPv4 address was detected. "
+                "IPv6-only connectivity may still work."
             ),
             "recommendation": (
                 "Check Wi-Fi or Ethernet connection, adapter "
@@ -525,7 +541,11 @@ def generate_network_findings(
             )
         })
 
-    if not dns["success"]:
+    if dns.get("success") is None:
+        findings.append({"name": "DNS check unavailable", "severity": "medium",
+                         "message": dns.get("message", "No DNS result."),
+                         "recommendation": "Retry the DNS check once the system resolver responds."})
+    elif dns["success"] is False:
 
         findings.append({
             "name": "DNS resolution failed",
@@ -633,7 +653,11 @@ def generate_network_findings(
             )
         })
 
-    if not https["success"]:
+    if https.get("success") is None:
+        findings.append({"name": "HTTPS check unavailable", "severity": "medium",
+                         "message": https.get("message", "No HTTPS result."),
+                         "recommendation": "Check curl availability and rerun diagnostics."})
+    elif https["success"] is False:
 
         findings.append({
             "name": "HTTPS connectivity test failed",
@@ -678,40 +702,31 @@ def determine_network_status(findings):
 
 def run_network_diagnostic():
 
-    adapters = get_network_adapters()
-
-    configuration = get_windows_ip_configuration()
-
-    gateways = configuration.get("default_gateways", [])
-
-    gateway = None
-    gateway_interface = None
-
-    for route in gateways:
-
-        next_hop = route.get("NextHop")
-
-        if (
-            isinstance(next_hop, str)
-            and next_hop.strip()
-            and next_hop != "0.0.0.0"
-        ):
-
-            gateway = next_hop.strip()
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        configuration_future = executor.submit(get_windows_ip_configuration)
+        dns_future = executor.submit(test_dns_resolution)
+        public_future = executor.submit(ping_host, PING_TEST_IP)
+        https_future = executor.submit(test_https_connectivity)
+        adapters = get_network_adapters()
+        configuration = configuration_future.result()
+        gateways = configuration.get("default_gateways", [])
+        gateway = None
+        gateway_interface = None
+        for route in gateways:
+            try:
+                address = ipaddress.IPv4Address(route.get("NextHop"))
+            except (ValueError, TypeError):
+                continue
+            if address.is_unspecified or address.is_loopback:
+                continue
+            gateway = str(address)
             gateway_interface = route.get("InterfaceAlias")
             break
-
-    dns = test_dns_resolution()
-
-    gateway_test = (
-        ping_host(gateway)
-        if gateway
-        else None
-    )
-
-    public_ping = ping_host(PING_TEST_IP)
-
-    https = test_https_connectivity()
+        gateway_future = executor.submit(ping_host, gateway) if gateway else None
+        dns = dns_future.result()
+        public_ping = public_future.result()
+        https = https_future.result()
+        gateway_test = gateway_future.result() if gateway_future else None
 
     findings = generate_network_findings(
         adapters,
@@ -746,7 +761,12 @@ def run_network_diagnostic():
 
         "findings": findings,
 
-        "overall_status": determine_network_status(findings),
+        "overall_status": (
+            "unknown" if determine_network_status(findings) == "normal" and (
+                not configuration.get("available") or not public_ping.get("command_completed")
+                or (gateway_test is not None and not gateway_test.get("command_completed"))
+            ) else determine_network_status(findings)
+        ),
 
         "limitations": [
             "ICMP ping may be blocked by firewalls.",

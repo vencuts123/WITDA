@@ -20,7 +20,10 @@ def metrics(report):
         p = d.get("performance") or {}
         return [("CPU usage", val(p,"cpu_usage_percent","%")),
                 ("Memory usage",val(p,"ram_usage_percent","%")),
-                ("Uptime",val(d.get("uptime") or {},"days"," days"))]
+                ("Uptime",val(d.get("uptime") or {},"days"," days"))] + [
+                    (str(disk.get("device","Drive"))+" free space", val(disk,"free_percent","%"))
+                    for disk in d.get("storage") or []
+                ]
     if kind == "printer":
         s = d.get("summary") or {}
         return [(k,val(s,f)) for k,f in [("Installed printers","printer_count"),("Queued jobs","print_job_count"),("Spooler","spooler_status")]]
@@ -29,10 +32,18 @@ def metrics(report):
         for label, key in [("DNS","dns_resolution"),("Gateway","gateway_ping"),("Public ping","public_ip_ping"),("HTTPS","https_connectivity")]:
             test = (d.get("tests") or {}).get(key) or {}
             ok = test.get("ping_success" if "ping" in key else "success")
-            rows.append((label,"Pass" if ok is True else "Failed" if ok is False else "Unavailable"))
+            if "ping" in key and test.get("command_completed") is False:
+                ok = None
+            rows.append((label,"Pass" if ok is True else "No reply" if ok is False and "ping" in key else "Failed" if ok is False else "Unavailable"))
         return rows
     disks = (d.get("storage") or {}).get("partitions") or []
-    return [(str(x.get("mountpoint","Drive"))+" free space",val(x,"free_gb"," GB")+" ("+val(x,"free_percent","%")+")") for x in disks] or [("Storage","Unavailable")]
+    rows = [(str(x.get("mountpoint","Drive"))+" free space",val(x,"free_gb"," GB")+" ("+val(x,"free_percent","%")+")") for x in disks] or [("Storage","Unavailable")]
+    physical = d.get("physical_disk_health") or {}
+    if not physical.get("available") or not physical.get("disks"):
+        rows.append(("Physical disk health","Unavailable"))
+    else:
+        rows.extend((str(x.get("name") or "Physical disk"),val(x,"health_status")) for x in physical["disks"])
+    return rows
 
 
 def render_pdf(report):
@@ -81,14 +92,14 @@ def _render(report):
         c.drawRightString(w-44,31,"Page "+str(doc.page))
         c.restoreState()
     story=[]
-    def line(text,size=10,color=ink,strong=False,gap=6,keep=False):
+    def line(text,size=10,color=ink,strong=False,gap=4,keep=False):
         clean=" ".join(str(text).split())
         if clean:
             story.append(Paragraph(escape(clean),ParagraphStyle("line",fontName=bold if strong else normal,
-                fontSize=size,leading=size*1.42,textColor=HexColor(color),spaceAfter=gap,keepWithNext=keep)))
+                fontSize=size,leading=size*1.3,textColor=HexColor(color),spaceAfter=gap,keepWithNext=keep)))
     def section(name):
-        story.extend([Spacer(1,8),HRFlowable(width="100%",color=HexColor("#CDDBE2")),Spacer(1,9)])
-        line(name,13,teal,True,7,True)
+        story.extend([Spacer(1,5),HRFlowable(width="100%",color=HexColor("#CDDBE2")),Spacer(1,6)])
+        line(name,13,teal,True,5,True)
     stamp=str(report.get("timestamp","Unavailable"))
     try:
         stamp=datetime.fromisoformat(stamp).strftime("%d %b %Y   %H:%M:%S %z")
@@ -100,6 +111,9 @@ def _render(report):
     line("Device   "+str((report.get("device") or {}).get("hostname","Unavailable"))+"     |     "+stamp,10,muted)
     line(status.upper()+"     /     "+str(len(items))+" finding"+("" if len(items)==1 else "s"),11,
          {"normal":teal,"warning":"#995500","critical":"#B82C43"}.get(status,muted),True)
+    elapsed=(report.get("diagnostic_data") or {}).get("duration_seconds")
+    if elapsed is not None:
+        line(f"Diagnostic time: {elapsed} s",9,muted)
     section("Key measurements")
     for key,value in metrics(report):
         line(f"{key}    /    {value}")
@@ -115,7 +129,7 @@ def _render(report):
         if desc and desc!=title:
             line(desc,10,muted)
         if f.get("recommendation"):
-            line("Next step: "+str(f["recommendation"]),10,teal,gap=11)
+            line("Next step: "+str(f["recommendation"]),10,teal,gap=7)
     if not items:
         line("This scan recorded no findings. Review unavailable measurements before closing the ticket.")
     limits=report.get("limitations") or []

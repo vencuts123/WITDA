@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 import json
 import subprocess
 from app.services.process_utils import no_console_window_options
@@ -39,13 +40,12 @@ def run_powershell_json(command, timeout=15):
                 "powershell.exe",
                 "-NoProfile",
                 "-NonInteractive",
-                "-ExecutionPolicy",
-                "Bypass",
                 "-Command",
-                command,
+                '[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); ' + command,
             ],
             capture_output=True,
             text=True,
+            encoding="utf-8", errors="replace",
             timeout=timeout,
             shell=False,
             **no_console_window_options(),
@@ -75,6 +75,8 @@ def run_powershell_json(command, timeout=15):
         elif isinstance(parsed, dict):
             parsed = [parsed]
 
+        if not isinstance(parsed, list) or any(not isinstance(item, dict) for item in parsed):
+            return {"available": False, "data": [], "error": "Unexpected printer query response."}
         return {
             "available": True,
             "data": parsed,
@@ -179,8 +181,9 @@ def get_print_jobs():
     $ErrorActionPreference = 'Stop'
     $jobs = @(
         foreach ($printer in Get-Printer) {
-            Get-PrintJob -PrinterName $printer.Name -ErrorAction SilentlyContinue |
-                Select-Object PrinterName, ID, JobStatus, SubmittedTime, Size
+            Get-PrintJob -PrinterName $printer.Name -ErrorAction Stop |
+                Select-Object PrinterName, ID, JobStatus, Size,
+                    @{Name="SubmittedTime";Expression={if ($_.SubmittedTime) { ([datetime]$_.SubmittedTime).ToUniversalTime().ToString("o") }}}
         }
     )
     $jobs | ConvertTo-Json -Depth 5 -Compress
@@ -191,7 +194,9 @@ def get_print_jobs():
 def decode_printer_status(value):
     """Decode the Windows printer status bit flags."""
     try:
-        status_value = int(value or 0)
+        status_value = int(value)
+        if status_value < 0:
+            return ["unknown"]
     except (TypeError, ValueError):
         return ["unknown"]
 
@@ -233,7 +238,7 @@ def generate_printer_findings(
                     ),
                 })
 
-    if not printers:
+    if not printers and (not availability or availability.get("printers", {}).get("available", True)):
         findings.append({
             "id": "no_printers_detected",
             "severity": "low",
@@ -262,6 +267,15 @@ def generate_printer_findings(
         status_flags = decode_printer_status(
             printer.get("PrinterStatus")
         )
+
+        if "unknown" in status_flags:
+            findings.append({
+                "id": f"printer_unknown_{name}",
+                "severity": "medium",
+                "title": f"Status unavailable for {name}",
+                "description": "Windows returned no usable printer status.",
+                "recommendation": "Check the printer queue and retry the scan.",
+            })
 
         if "error" in status_flags or "pending_deletion" in status_flags:
             findings.append({
@@ -292,6 +306,15 @@ def generate_printer_findings(
                 ),
             })
 
+        attention_flags = {"paused", "paper_jam", "paper_out", "paper_problem", "toner_low",
+                           "no_toner", "door_open", "user_intervention", "output_bin_full",
+                           "out_of_memory", "not_available", "server_unknown"}
+        if attention_flags.intersection(status_flags):
+            findings.append({"id": f"printer_attention_{name}", "severity": "medium",
+                             "title": f"Printer needs attention: {name}",
+                             "description": ", ".join(sorted(attention_flags.intersection(status_flags))),
+                             "recommendation": "Check the printer display and print queue."})
+
         if not printer.get("DriverName"):
             findings.append({
                 "id": f"printer_driver_missing_{name}",
@@ -302,7 +325,7 @@ def generate_printer_findings(
                     "Check the installed printer driver in Windows."
                 ),
             })
-        elif str(printer.get("DriverName")).strip().casefold() not in driver_names:
+        elif (not availability or availability.get("drivers", {}).get("available", True)) and str(printer.get("DriverName")).strip().casefold() not in driver_names:
             findings.append({
                 "id": f"printer_driver_unlisted_{name}",
                 "severity": "medium",
@@ -318,7 +341,7 @@ def generate_printer_findings(
 
         port_name = str(printer.get("PortName") or "").strip().casefold()
 
-        if port_name and port_name not in port_names:
+        if port_name and (not availability or availability.get("ports", {}).get("available", True)) and port_name not in port_names:
             findings.append({
                 "id": f"printer_port_missing_{name}",
                 "severity": "medium",
@@ -371,7 +394,12 @@ def generate_printer_findings(
     else:
         state = str(spooler[0].get("State") or "").casefold()
 
-        if state != "running":
+        if not state or state == "unknown":
+            findings.append({"id": "spooler_state_unknown", "severity": "medium",
+                             "title": "Print Spooler state unavailable",
+                             "description": "Windows returned no usable service state.",
+                             "recommendation": "Check the service status in Windows."})
+        elif state != "running":
             findings.append({
                 "id": "spooler_not_running",
                 "severity": "high",
@@ -442,14 +470,17 @@ def determine_printer_status(findings):
     return "normal"
 
 def run_printer_diagnostic():
-    results = {
-        "printers": get_printer_inventory(),
-        "printer_details": get_windows_printer_details(),
-        "drivers": get_printer_drivers(),
-        "ports": get_printer_ports(),
-        "spooler": get_print_spooler_status(),
-        "jobs": get_print_jobs(),
+    queries = {
+        "printers": get_printer_inventory,
+        "printer_details": get_windows_printer_details,
+        "drivers": get_printer_drivers,
+        "ports": get_printer_ports,
+        "spooler": get_print_spooler_status,
+        "jobs": get_print_jobs,
     }
+    with ThreadPoolExecutor(max_workers=3) as executor:
+        pending = {name: executor.submit(query) for name, query in queries.items()}
+        results = {name: future.result() for name, future in pending.items()}
 
     availability = results
 
@@ -477,7 +508,7 @@ def run_printer_diagnostic():
         if item.get("Default") is True
     ]
 
-    if printers and not default_printers:
+    if printers and not default_printers and results["printer_details"]["available"]:
         findings.append({
             "id": "default_printer_missing",
             "severity": "medium",
@@ -494,10 +525,10 @@ def run_printer_diagnostic():
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "module": "Printer Diagnostics",
         "summary": {
-            "printer_count": len(printers),
-            "driver_count": len(drivers),
-            "port_count": len(ports),
-            "print_job_count": len(jobs),
+            "printer_count": len(printers) if results["printers"]["available"] else None,
+            "driver_count": len(drivers) if results["drivers"]["available"] else None,
+            "port_count": len(ports) if results["ports"]["available"] else None,
+            "print_job_count": len(jobs) if results["jobs"]["available"] else None,
             "default_printer": (
                 default_printers[0].get("Name")
                 if default_printers else None
@@ -507,6 +538,7 @@ def run_printer_diagnostic():
                 if spooler else "unavailable"
             ),
         },
+        "availability": {name: {"available": result["available"], "error": result.get("error")} for name, result in results.items()},
         "printers": printers,
         "printer_details": printer_details,
         "drivers": drivers,

@@ -15,4 +15,5 @@ def no_console_window_options():
     return {
         "creationflags": subprocess.CREATE_NO_WINDOW,
         "startupinfo": startup_info,
+        "stdin": subprocess.DEVNULL,
     }

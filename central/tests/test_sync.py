@@ -2,7 +2,6 @@ from tests import test_central
 import json
 import unittest
 from uuid import uuid4
-from types import SimpleNamespace
 from app.sync import identify,sync_once
 from app.main import app
 

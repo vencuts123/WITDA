@@ -17,7 +17,7 @@ async def lifespan(application):
 
 
 app = FastAPI(title=NAME, version=VERSION, lifespan=lifespan,
-              description="M8.4 • Local development server for WITDA Central.")
+              description="M9 • Local development server for WITDA Central.")
 app.include_router(router)
 from app.api.devices import router as devices_router
 app.include_router(devices_router)
@@ -29,16 +29,8 @@ def root():
 
 
 from fastapi import Request
-from fastapi.responses import JSONResponse
-
-
-@app.middleware("http")
-async def local_requests(request: Request, call_next):
-    expected = f"127.0.0.1:{request.scope['server'][1]}"
-    origin = request.headers.get("origin")
-    if request.headers.get("host") != (expected if expected != "127.0.0.1:80" else "127.0.0.1") or (origin and origin != "http://" + expected):
-        return JSONResponse({"detail": "Use the local Central address."}, status_code=403)
-    return await call_next(request)
+from app.local_policy import install
+install(app, session=True)
 
 from fastapi.responses import FileResponse
 from app.config import ROOT
@@ -67,3 +59,18 @@ def download_report_pdf(request: Request, report_id: str):
     return Response(render_pdf(report), media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="WITDA-{key}.pdf"',
                              "Cache-Control": "no-store"})
+
+from secrets import compare_digest, token_urlsafe
+from fastapi import HTTPException
+
+app.state.launch = token_urlsafe(32)
+
+
+@app.post("/session", include_in_schema=False)
+async def exchange(request: Request):
+    # One worker on loopback. Consume the ticket without awaiting between check and reset.
+    candidate = request.headers.get("x-witda-launch", "").encode()
+    if not app.state.launch or not compare_digest(candidate, app.state.launch.encode()):
+        raise HTTPException(403, "Invalid or already used launch ticket.")
+    app.state.launch = None
+    return {"access": app.state.access_key}

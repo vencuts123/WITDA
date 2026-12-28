@@ -1,5 +1,8 @@
 
 import json
+import logging
+from threading import Lock
+from time import perf_counter
 from datetime import datetime
 from pathlib import Path
 
@@ -15,7 +18,6 @@ from app.services.paths import REPORTS_DIR
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BASE_DIR / "app" / "frontend"
-REPORTS_DIR = BASE_DIR / "reports"
 
 REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -223,6 +225,8 @@ def save_printer_report():
 
 from fastapi import Query
 
+_SCAN_LOCK = Lock()
+
 DIAGNOSTIC_RUNNERS = {
     "pc-health": run_pc_health_diagnostic,
     "network": run_network_diagnostic,
@@ -249,21 +253,20 @@ def create_module_report(module_key: str):
             detail="Unsupported diagnostic module.",
         )
 
+    if not _SCAN_LOCK.acquire(blocking=False):
+        raise HTTPException(status_code=409, detail="A diagnostic is already running. Wait for it to finish.")
     try:
+        started = perf_counter()
         diagnostic_data = DIAGNOSTIC_RUNNERS[module_key]()
-
-        result = generate_and_save_report(
-            module_key,
-            diagnostic_data,
-        )
-
+        diagnostic_data["duration_seconds"] = round(perf_counter() - started, 2)
+        result = generate_and_save_report(module_key, diagnostic_data)
+        result["elapsed_seconds"] = round(perf_counter() - started, 2)
         return result
-
     except Exception:
-        raise HTTPException(
-            status_code=500,
-            detail="Unified report generation failed. Check the server terminal.",
-        )
+        logging.getLogger(__name__).exception("Diagnostic or report save failed for %s", module_key)
+        raise HTTPException(status_code=500, detail="Diagnostic or report save could not complete. Check History before retrying.")
+    finally:
+        _SCAN_LOCK.release()
 
 @app.get("/api/reports")
 def diagnostic_report_history(
@@ -338,3 +341,6 @@ def download_report_pdf(report_id: str):
         raise HTTPException(503, "PDF unavailable. The saved JSON is unchanged.") from error
     return FileResponse(path, media_type="application/pdf", filename="WITDA-"+path.name,
                         headers={"Cache-Control":"no-store"})
+
+from app.local_policy import install
+install(app)

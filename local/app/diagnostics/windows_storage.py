@@ -1,4 +1,5 @@
 
+from concurrent.futures import ThreadPoolExecutor
 import json
 import platform
 import subprocess
@@ -18,10 +19,11 @@ def run_powershell(command, timeout=12):
                 "-NoProfile",
                 "-NonInteractive",
                 "-Command",
-                command,
+                '[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); ' + command,
             ],
             capture_output=True,
             text=True,
+            encoding="utf-8", errors="replace",
             timeout=timeout,
             shell=False,
             **no_console_window_options(),
@@ -127,7 +129,7 @@ def get_storage_information():
 
         seen_mountpoints.add(mountpoint)
 
-        if "cdrom" in partition.opts.lower():
+        if any(flag in partition.opts.lower() for flag in ("cdrom", "remote")):
             continue
 
         try:
@@ -139,7 +141,7 @@ def get_storage_information():
 
             free_percent = (
                 (free / total) * 100
-                if total > 0 else 0
+                if total > 0 else None
             )
 
             partitions.append({
@@ -149,7 +151,7 @@ def get_storage_information():
                 "total_gb": round(total / (1024 ** 3), 2),
                 "used_gb": round(used / (1024 ** 3), 2),
                 "free_gb": round(free / (1024 ** 3), 2),
-                "free_percent": round(free_percent, 2),
+                "free_percent": round(free_percent, 2) if free_percent is not None else None,
             })
 
         except PermissionError:
@@ -163,7 +165,7 @@ def get_storage_information():
             )
 
     return {
-        "available": True,
+        "available": bool(partitions) or not errors,
         "partitions": partitions,
         "errors": errors,
     }
@@ -177,12 +179,14 @@ def get_physical_disk_health():
 
     command = (
         "Get-PhysicalDisk -ErrorAction Stop | "
-        "Select-Object FriendlyName, MediaType, HealthStatus, "
-        "OperationalStatus, Size | "
+        "Select-Object FriendlyName, Size, "
+        "@{Name='MediaType';Expression={[string]$_.MediaType}}, "
+        "@{Name='HealthStatus';Expression={[string]$_.HealthStatus}}, "
+        "@{Name='OperationalStatus';Expression={@($_.OperationalStatus | ForEach-Object {[string]$_})}} | "
         "ConvertTo-Json -Compress"
     )
 
-    result = run_powershell(command)
+    result = run_powershell(command, timeout=25)
 
     if not result["success"]:
         return {
@@ -281,11 +285,18 @@ def generate_windows_storage_findings(
             ),
         })
 
+    if storage_info.get("errors") and partitions:
+        findings.append({"name": "Some storage measurements unavailable", "severity": "medium",
+                         "message": "; ".join(storage_info["errors"]),
+                         "recommendation": "Check access to the affected drives."})
     for partition in partitions:
 
         free_percent = partition.get("free_percent")
 
         if free_percent is None:
+            findings.append({"name": "Drive capacity unavailable", "severity": "medium",
+                             "message": f"{partition.get('mountpoint', 'Drive')} capacity is unknown.",
+                             "recommendation": "Check drive access and rerun diagnostics."})
             continue
 
         drive = partition.get("mountpoint", "Unknown drive")
@@ -315,6 +326,13 @@ def generate_windows_storage_findings(
                     "storage capacity."
                 ),
             })
+
+    if physical_health.get("available") is False or (
+        physical_health.get("available") is True and not physical_health.get("disks")
+    ):
+        findings.append({"name": "Physical disk health unavailable", "severity": "medium",
+                         "message": physical_health.get("error") or "No physical disk telemetry returned.",
+                         "recommendation": "Check storage-provider access; a missing reading does not establish failure."})
 
     for disk in physical_health.get("disks", []):
 
@@ -350,6 +368,11 @@ def generate_windows_storage_findings(
                 ),
             })
 
+        elif health != "healthy":
+            findings.append({"name": "Physical disk health unknown", "severity": "medium",
+                             "message": f"{disk_name} returned no recognized health state.",
+                             "recommendation": "Verify disk condition using the supported storage provider."})
+
     return findings
 
 def determine_windows_storage_status(findings):
@@ -369,11 +392,11 @@ def determine_windows_storage_status(findings):
 
 def run_windows_storage_diagnostic():
 
-    windows_info = get_windows_information()
-
-    storage_info = get_storage_information()
-
-    physical_health = get_physical_disk_health()
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        physical = executor.submit(get_physical_disk_health)
+        windows_info = get_windows_information()
+        storage_info = get_storage_information()
+        physical_health = physical.result()
 
     findings = generate_windows_storage_findings(
         windows_info,

@@ -44,7 +44,7 @@ class CentralTests(unittest.TestCase):
 
     def get(self, endpoint, code=200):
         with closing(http.client.HTTPConnection(HOST, self.port, timeout=5)) as conn:
-            conn.request("GET", endpoint)
+            conn.request("GET", endpoint, headers={"Authorization":"Bearer "+app.state.access_key})
             response = conn.getresponse()
             self.assertEqual(response.status, code)
             body = response.read()

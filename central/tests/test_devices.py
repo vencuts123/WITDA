@@ -1,3 +1,4 @@
+from app.main import app
 import http.client
 import json
 import sqlite3
@@ -14,7 +15,7 @@ class DeviceTests(unittest.TestCase):
 
     def send(self, suffix, data=None, code=200, method="POST", origin=None):
         with closing(http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)) as c:
-            headers = {"Content-Type": "application/json"}
+            headers = {"Content-Type": "application/json", "Authorization":"Bearer "+app.state.access_key}
             if origin:
                 headers["Origin"] = origin
             c.request(method, "/api/devices" + suffix, json.dumps(data), headers)

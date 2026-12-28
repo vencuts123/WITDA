@@ -3,7 +3,6 @@ import os
 import platform
 import socket
 import sqlite3
-import threading
 import logging
 from contextlib import closing
 from datetime import datetime, timezone
@@ -45,6 +44,7 @@ def configure(path):
           report_id TEXT PRIMARY KEY, device_id TEXT NOT NULL REFERENCES devices(device_id),
           category TEXT NOT NULL, severity TEXT NOT NULL, recorded TEXT NOT NULL,
           findings INTEGER NOT NULL, payload TEXT NOT NULL)""")
+        db.execute("CREATE INDEX IF NOT EXISTS report_status ON reports(severity)")
         db.execute("CREATE INDEX IF NOT EXISTS recent_reports ON reports(recorded DESC)")
 
 
@@ -58,10 +58,12 @@ def identify(path):
 
 
 def parse(file, key):
-    if file.stat().st_size > 16*1024*1024:
+    if file.is_symlink() or not file.is_file() or file.stat().st_size > 16*1024*1024:
         raise ValueError("Report too large")
     data = json.loads(file.read_text(encoding="utf-8-sig"))
     rid = str(UUID(str(data["report_id"])))
+    if rid != file.stem:
+        raise ValueError("Report ID mismatch")
     kind = data["category"]
     if kind not in ("pc_health","windows_storage","printer","network") or not isinstance(data["diagnostic_data"],dict):
         raise ValueError("Unsupported report")
@@ -82,6 +84,13 @@ def sync_once(app, folder, identity):
         return "Waiting for the Local report folder"
     with connection(req) as db:
         known = {row[0] for row in db.execute("SELECT report_id FROM reports")}
+    def save_batch(batch):
+        with connection(req, True) as db:
+            if not db.execute("SELECT enabled FROM devices WHERE device_id=?", (key,)).fetchone()[0]:
+                raise HTTPException(403, "Device disabled")
+            db.executemany("INSERT INTO reports VALUES(?,?,?,?,?,?,?) ON CONFLICT(report_id) DO NOTHING",batch)
+    batch = []
+    batch_size = 0
     skipped = 0
     for file in folder.glob("*.json"):
         if file.stem in known:
@@ -91,10 +100,14 @@ def sync_once(app, folder, identity):
         except (ValueError,KeyError,TypeError,OSError,OverflowError,RecursionError):
             skipped += 1
             continue
-        with connection(req, True) as db:
-            if not db.execute("SELECT enabled FROM devices WHERE device_id=?", (key,)).fetchone()[0]:
-                return "Paused • device disabled"
-            db.execute("INSERT INTO reports VALUES(?,?,?,?,?,?,?) ON CONFLICT(report_id) DO NOTHING",record)
+        batch.append(record)
+        batch_size += len(record[-1])
+        if len(batch) >= 50 or batch_size >= 4*1024*1024:
+            save_batch(batch)
+            batch.clear()
+            batch_size = 0
+    if batch:
+        save_batch(batch)
     return f"Sync active • {skipped} unreadable or unsupported" if skipped else "Sync active"
 
 

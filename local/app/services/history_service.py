@@ -1,116 +1,92 @@
-
+"""Cache bounded summaries only. Files on disk remain authoritative."""
+from datetime import datetime
 import json
-import uuid
-
+import stat
+from threading import RLock
+from uuid import UUID
 from app.services.paths import UNIFIED_REPORTS_DIR
 
+_cache = {}
+_lock = RLock()
+_CATEGORIES = ("pc_health", "network", "windows_storage", "printer")
+_LIMIT = 16 * 1024 * 1024
 
-def list_reports(
-    module: str | None = None,
-    status: str | None = None,
-    search: str | None = None,
-    limit: int = 50,
-):
-    """Return report summaries with optional filters."""
 
-    UNIFIED_REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+def _read(path, info=None):
+    info = info or path.lstat()
+    if not stat.S_ISREG(info.st_mode) or info.st_size > _LIMIT:
+        raise ValueError("Unsupported file")
+    with path.open("rb") as stream:
+        content = stream.read(info.st_size+1)
+    if len(content)!=info.st_size:
+        raise ValueError("File too large")
+    data = json.loads(content.decode("utf-8-sig"))
+    if (not isinstance(data, dict) or data.get("report_id") != str(UUID(path.stem))
+            or data.get("category") not in _CATEGORIES or not isinstance(data.get("diagnostic_data"),dict)):
+        raise ValueError("Invalid report")
+    return data
 
-    reports = []
 
-    for report_path in UNIFIED_REPORTS_DIR.glob("*.json"):
-        try:
-            with report_path.open("r", encoding="utf-8") as file:
-                report = json.load(file)
+def _summary(path):
+    info = path.lstat()
+    signature = (info.st_ino,info.st_size,info.st_mtime_ns,info.st_ctime_ns)
+    cached = _cache.get(path)
+    if cached and signature == cached[0]:
+        return cached[1:]
+    report = _read(path, info)
+    device = report.get("device")
+    severity = str(report.get("overall_status")).lower()
+    stamp = report["timestamp"]
+    moment = datetime.fromisoformat(stamp).timestamp()
+    entry = dict(report_id=report["report_id"], module=str(report.get("module") or "")[:150],
+                 category=report["category"], timestamp=stamp, filename=path.name,
+                 hostname=str(device.get("hostname") or "")[:255] if isinstance(device,dict) else "",
+                 overall_status=severity if severity in ("normal","warning","critical") else "unknown",
+                 findings_count=int(report.get("findings_count") or 0))
+    if len(_cache) < 8192 or path in _cache:
+        _cache[path] = (signature, moment, entry)
+    return moment, entry
 
-            if not isinstance(report, dict):
+
+_ERRORS = (OSError, ValueError, TypeError, KeyError, OverflowError, RecursionError)
+
+
+def list_reports(module=None, status=None, search=None, limit=50):
+    UNIFIED_REPORTS_DIR.mkdir(parents=True,exist_ok=True)
+    rows = []
+    skipped = 0
+    needle = (search or "").casefold()
+    with _lock:
+        paths = set(UNIFIED_REPORTS_DIR.glob("*.json"))
+        for key in _cache.keys()-paths:
+            del _cache[key]
+        for path in paths:
+            try:
+                moment, entry = _summary(path)
+            except _ERRORS:
+                _cache.pop(path,None)
+                skipped += 1
                 continue
-
-            device = report.get("device", {})
-
-            if not isinstance(device, dict):
-                device = {}
-
-            if module and report.get("category") != module:
+            if module and module != entry["category"]:
                 continue
-
-            if status and report.get("overall_status") != status:
+            if status and status != entry["overall_status"]:
                 continue
-
-            if search:
-                search_text = search.casefold()
-
-                searchable_values = [
-                    str(report.get("report_id", "")),
-                    str(report.get("module", "")),
-                    str(device.get("hostname", "")),
-                ]
-
-                if not any(
-                    search_text in value.casefold()
-                    for value in searchable_values
-                ):
-                    continue
-
-            reports.append({
-                "report_id": report.get("report_id"),
-                "module": report.get("module"),
-                "category": report.get("category"),
-                "hostname": device.get("hostname"),
-                "timestamp": report.get("timestamp"),
-                "overall_status": report.get("overall_status"),
-                "findings_count": report.get("findings_count", 0),
-                "filename": report_path.name,
-            })
-
-        except (OSError, UnicodeError, json.JSONDecodeError):
-            # Ignore unreadable or incomplete report files.
-            continue
-
-    reports.sort(
-        key=lambda item: str(item.get("timestamp") or ""),
-        reverse=True,
-    )
-
-    counts = dict(normal=0, warning=0, critical=0, unknown=0)
-    modules = dict(pc_health=0, network=0, windows_storage=0, printer=0)
-    for entry in reports:
-        severity = str(entry["overall_status"]).lower()
-        counts[severity if severity in counts else "unknown"] += 1
-        category = str(entry["category"])
-        if category in modules:
-            modules[category] += 1
-
-    return {
-        "summary": {"counts": counts, "modules": modules},
-        "total": len(reports),
-        "reports": reports[:limit],
-    }
+            if needle and not any(needle in entry[k].casefold() for k in ("report_id","module","hostname")):
+                continue
+            rows.append((moment,entry))
+    rows.sort(key=lambda pair:(pair[0],pair[1]["report_id"]),reverse=True)
+    counts = dict(normal=0,warning=0,critical=0,unknown=0)
+    modules = dict.fromkeys(_CATEGORIES,0)
+    for _, item in rows:
+        counts[item["overall_status"]] += 1
+        modules[item["category"]] += 1
+    return {"summary":{"counts":counts,"modules":modules},"total":len(rows),"skipped":skipped,
+            "reports":[dict(entry) for _,entry in rows[:limit]]}
 
 
-def get_report_by_id(report_id: str):
-    """Retrieve a report using its UUID."""
-
+def get_report_by_id(report_id):
     try:
-        validated_id = str(uuid.UUID(report_id))
-    except (ValueError, TypeError, AttributeError):
-        return None
-
-    report_path = UNIFIED_REPORTS_DIR / f"{validated_id}.json"
-
-    if not report_path.is_file():
-        return None
-
-    try:
-        with report_path.open("r", encoding="utf-8") as file:
-            report = json.load(file)
-
-        if not isinstance(report, dict):
-            return None
-
-        if report.get("report_id") != validated_id:
-            return None
-
-        return report
-
-    except (OSError, UnicodeError, json.JSONDecodeError):
+        key = str(UUID(str(report_id)))
+        return _read(UNIFIED_REPORTS_DIR / (key+".json"))
+    except _ERRORS:
         return None

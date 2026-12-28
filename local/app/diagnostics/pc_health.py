@@ -1,4 +1,5 @@
 
+from concurrent.futures import ThreadPoolExecutor
 import platform
 import socket
 import time
@@ -59,6 +60,9 @@ def get_disk_information():
     disks = []
 
     for partition in psutil.disk_partitions(all=False):
+        # Skip optical and mapped network drives: their access can stall.
+        if "cdrom" in partition.opts.lower() or "remote" in partition.opts.lower():
+            continue
         try:
             usage = psutil.disk_usage(partition.mountpoint)
 
@@ -75,7 +79,9 @@ def get_disk_information():
             })
 
         except (PermissionError, OSError):
-            continue
+            disks.append({"device": partition.device, "mountpoint": partition.mountpoint,
+                          "filesystem": partition.fstype, "free_percent": None,
+                          "free_gb": None, "total_gb": None, "used_gb": None})
 
     return disks
 
@@ -106,10 +112,17 @@ def generate_findings(cpu_percent, memory_percent, disks):
             )
         })
 
+    if not disks:
+        findings.append({"name": "Storage information unavailable", "severity": "medium",
+                         "value": "Unavailable", "message": "No accessible local drives were returned.",
+                         "recommendation": "Check local disk access and rerun diagnostics."})
     for disk in disks:
         free = disk["free_percent"]
 
         if free is None:
+            findings.append({"name": "Drive capacity unavailable", "severity": "medium",
+                             "value": disk["device"], "message": "Free space could not be measured.",
+                             "recommendation": "Check whether the drive is accessible."})
             continue
 
         if free < 10:
@@ -142,10 +155,11 @@ def run_pc_health_diagnostic():
     memory = psutil.virtual_memory()
 
     # Measure CPU utilisation over one second.
-    cpu_percent = psutil.cpu_percent(interval=1)
-
-    disks = get_disk_information()
-    windows = get_windows_information()
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        sample = executor.submit(psutil.cpu_percent, interval=1)
+        disks = get_disk_information()
+        windows = get_windows_information()
+        cpu_percent = sample.result()
 
     uptime_seconds = max(
         0, int(time.time() - psutil.boot_time())
@@ -195,12 +209,13 @@ def run_pc_health_diagnostic():
 
         "findings": findings,
 
-        "overall_status": "warning" if findings else "normal",
+        "overall_status": "critical" if any(f["severity"] == "high" for f in findings) else "warning" if findings else "normal",
 
         "limitations": [
             "Read-only diagnostic snapshot.",
             "CPU usage is measured over a one-second interval.",
             "Thresholds are preliminary project rules.",
+            "Optical and detected remote drives are excluded from local capacity checks.",
             "A warning does not prove a hardware fault."
         ]
     }

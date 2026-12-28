@@ -4,7 +4,6 @@ import json
 import uuid
 
 from datetime import datetime, timezone
-from pathlib import Path
 
 from app.services.device_service import get_device_information
 
